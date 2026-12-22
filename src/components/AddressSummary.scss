@@ -1,0 +1,20 @@
+.address-summary {
+  margin-bottom: var(--base);
+
+  .address-summary__value {
+    display: flex;
+    align-items: center;
+    min-height: calc(var(--base) * 2);
+    padding: calc(var(--base) * 0.4) calc(var(--base) * 0.75);
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-s);
+    background: var(--theme-elevation-50);
+    color: var(--theme-text);
+    font-size: 1rem;
+    line-height: 1.35;
+
+    &--empty {
+      color: var(--theme-elevation-450);
+    }
+  }
+}

@@ -19,16 +19,16 @@ export const DanceStylesLabel: React.FC = () => {
   const classLike = Boolean(type && CLASS_LIKE_TYPES.includes(type))
   const t = useAdminText()
 
+  // Only show the extra question for class-like events. Other event types keep
+  // the plain dance-style selector without an extra label line.
+  if (!classLike) return null
+
   return (
     <div className="field-type">
       <FieldLabel
-        label={
-          classLike
-            ? t('Welcher Tanz wird unterrichtet?', 'Which dance is taught?')
-            : t('Tanzfokus (optional)', 'Dance focus (optional)')
-        }
+        label={t('Welcher Tanz wird unterrichtet?', 'Which dance is taught?')}
         path="danceStyles"
-        required={classLike}
+        required
       />
     </div>
   )

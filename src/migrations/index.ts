@@ -8,6 +8,8 @@ import * as migration_20260525_125629 from './20260525_125629';
 import * as migration_20260606_175302 from './20260606_175302';
 import * as migration_20260612_220819 from './20260612_220819';
 import * as migration_20261121_182247_new_events_model from './20261121_182247_new_events_model';
+import * as migration_20261222_211653_event_description_plain_text from './20261222_211653_event_description_plain_text';
+import * as migration_20261222_212815_organization_description_plain_text from './20261222_212815_organization_description_plain_text';
 
 export const migrations = [
   {
@@ -58,6 +60,16 @@ export const migrations = [
   {
     up: migration_20261121_182247_new_events_model.up,
     down: migration_20261121_182247_new_events_model.down,
-    name: '20261121_182247_new_events_model'
+    name: '20261121_182247_new_events_model',
+  },
+  {
+    up: migration_20261222_211653_event_description_plain_text.up,
+    down: migration_20261222_211653_event_description_plain_text.down,
+    name: '20261222_211653_event_description_plain_text',
+  },
+  {
+    up: migration_20261222_212815_organization_description_plain_text.up,
+    down: migration_20261222_212815_organization_description_plain_text.down,
+    name: '20261222_212815_organization_description_plain_text'
   },
 ];

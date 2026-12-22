@@ -127,8 +127,8 @@ export interface PublicEventSummary {
   title: string
   type: EventType
   level?: null | string
-  /** Description rendered to sanitized HTML in the requested locale ('' if empty). */
-  descriptionHtml: string
+  /** Plain-text description in the requested locale ('' if empty). */
+  description: string
   organizers: { id: number | string; name?: string; slug?: string }[]
   danceStyles: {
     id: number | string

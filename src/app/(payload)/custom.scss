@@ -1,0 +1,54 @@
+// Align the Payload admin panel's accent color with the public site's design
+// tokens (see src/styles/global.css in the frontend).
+:root {
+  --accent: #8a4ae4;
+  --accent-hover: #7a3ad4;
+  --accent-contrast: #f7f3e9;
+  --accent-soft: rgba(138, 74, 228, 0.1);
+}
+
+// Payload's primary buttons default to the neutral elevation palette; use the
+// site accent instead. Unlayered rules take precedence over Payload's
+// `@layer payload-default`.
+.btn--style-primary {
+  --bg-color: var(--accent);
+  --hover-bg: var(--accent-hover);
+  --color: var(--accent-contrast);
+  --hover-color: var(--accent-contrast);
+
+  &.btn--disabled {
+    --bg-color: var(--theme-elevation-200);
+    --color: var(--theme-elevation-600);
+    --hover-bg: var(--theme-elevation-200);
+    --hover-color: var(--theme-elevation-600);
+  }
+}
+
+// Keep focus feedback on form controls in the accent color.
+.checkbox:not(.checkbox--read-only) {
+  &:active,
+  &:focus-within,
+  &:focus {
+    .checkbox-input__input,
+    & input[type='checkbox'] {
+      box-shadow: 0 0 3px 3px var(--accent-soft) !important;
+      border-color: var(--accent);
+    }
+  }
+}
+
+.radio-input input[type='radio']:focus + .radio-input__styled-radio {
+  box-shadow: 0 0 3px 3px var(--accent-soft);
+  border-color: var(--accent);
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--theme-text);
+}
+
+// Groups with a deliberately empty custom label (e.g. Location nested under a
+// section header) should not leave an empty header with bottom margin.
+.group-field__header:has(> header:empty) {
+  display: none;
+}

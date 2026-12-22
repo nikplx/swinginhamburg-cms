@@ -153,7 +153,10 @@ export const occurrencesEndpoint: Endpoint = {
         title: event.title,
         type: event.type as EventType,
         level: event.level,
-        descriptionHtml: event.descriptionHtml ?? '',
+        description:
+          locale === 'en'
+            ? event.description?.en || event.description?.de || ''
+            : event.description?.de || event.description?.en || '',
         organizers: (event.organizers ?? []).map((organizer) =>
           typeof organizer === 'object' && organizer !== null
             ? {

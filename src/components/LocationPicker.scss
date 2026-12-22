@@ -3,6 +3,58 @@
   flex-direction: column;
   gap: 0.75rem;
 
+  .location-picker__search {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+
+    > .field-type {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  // Match the text input's outline, radius and height so both sit on one line.
+  .location-picker__search-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    // Payload's form inputs are `base(2)` = 40px tall.
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    margin: 0;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-s);
+    background: var(--theme-input-bg);
+    color: var(--theme-elevation-800);
+    cursor: pointer;
+    transition-property: border, box-shadow, background-color;
+    transition-duration: 100ms, 100ms, 500ms;
+    transition-timing-function: cubic-bezier(0, 0.2, 0.2, 1);
+
+    .icon--search {
+      width: 1.15rem;
+      height: 1.15rem;
+    }
+
+    &:hover:not(:disabled) {
+      border-color: var(--theme-elevation-250);
+    }
+
+    &:focus-visible {
+      border-color: var(--theme-elevation-400);
+      outline: 0;
+      box-shadow: 0 0 0 2px var(--accent-soft, var(--theme-elevation-150));
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+  }
+
   .location-picker__results {
     display: flex;
     flex-direction: column;

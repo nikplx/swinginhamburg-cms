@@ -26,6 +26,13 @@ const dirname = path.dirname(filename)
 export default buildConfig({
   admin: {
     user: Users.slug,
+    // Keep the admin panel light by default so it matches the public site.
+    theme: 'light',
+    components: {
+      // School-role editors use explicit DE/EN fields and do not need the
+      // document locale switcher.
+      header: ['@/components/HideLocaleSwitcherForSchool'],
+    },
     importMap: {
       baseDir: path.resolve(dirname),
     },

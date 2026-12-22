@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Field } from 'payload'
 import {
   isAtLeastWriter,
   isAtLeastWriterField,
@@ -6,9 +6,24 @@ import {
   organizationUpdate,
 } from '@/access'
 import { locationGroup } from '@/fields/location'
-import { simpleRichTextEditor } from '@/fields/editors'
 import { invalidateOccurrencesCache } from '@/lib/occurrences/cache'
-import { richTextHtml } from '@/fields/richTextHtml'
+
+/** Plain-text organization description, edited in both languages in one place. */
+const DESCRIPTION_MAX_LENGTH = 2000
+
+const descriptionField = (name: 'de' | 'en', label: string): Field => ({
+  name,
+  type: 'textarea',
+  required: true,
+  maxLength: DESCRIPTION_MAX_LENGTH,
+  label,
+  admin: {
+    rows: 6,
+    components: {
+      Description: '@/components/CharacterLimitDescription',
+    },
+  },
+})
 
 /**
  * Organizers of events: dance schools, associations/collectives, solo DJs.
@@ -83,15 +98,22 @@ export const Organizations: CollectionConfig = {
     },
     {
       name: 'description',
-      type: 'richText',
-      localized: true,
+      type: 'group',
       label: { de: 'Beschreibung', en: 'Description' },
-      editor: simpleRichTextEditor,
+      admin: {
+        description: {
+          de: 'Bitte beide Sprachen ausfüllen. Maximal 2000 Zeichen pro Sprache.',
+          en: 'Please fill in both languages. Maximum 2000 characters per language.',
+        },
+      },
       // No field-level restriction: the only users who can reach an update are
       // writers/admin and linked members (see `organizationUpdate`), and the
       // description is intentionally the one field members may change.
+      fields: [
+        descriptionField('de', 'Deutsch'),
+        descriptionField('en', 'English'),
+      ],
     },
-    richTextHtml('description'),
     {
       name: 'members',
       type: 'relationship',
