@@ -57,7 +57,7 @@ export default buildConfig({
     supportedLanguages: { de, en },
   },
   email: process.env.RESEND_API_KEY ? resendAdapter({
-    defaultFromAddress: 'swinginhamburg@eins9und30.de',
+    defaultFromAddress: process.env.RESEND_DEFAULT_FROM_ADDRESS || '',
     defaultFromName: 'Swing in Hamburg Support',
     apiKey: process.env.RESEND_API_KEY || '',
   }) : undefined,
