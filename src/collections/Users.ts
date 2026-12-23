@@ -8,6 +8,18 @@ import {
 import { adminOnlyApiKeys } from '@/hooks/users/adminOnlyApiKeys'
 import type { CollectionConfig } from 'payload'
 
+const setupEmailSubject = 'Set up your account at swinginhamburg.de'
+
+const setupEmailHTML = (token: string, user: { email?: string }) => {
+  const setupURL = `${process.env.DOMAIN || 'http://localhost:3000'}/admin/reset/${token}`
+
+  return `
+    <h1>Welcome, ${user.email}!</h1>
+    <p>You have been invited to manage your organization's description and events.</p>
+    <p><a href="${setupURL}">Click here to set your password and activate your account</a></p>
+  `
+}
+
 export const Users: CollectionConfig = {
   slug: 'users',
   labels: {
@@ -27,21 +39,8 @@ export const Users: CollectionConfig = {
   auth: {
     useAPIKey: true,
     forgotPassword: {
-      generateEmailSubject: () => 'Set up your account at swinginhamburg.de',
-      generateEmailHTML: (req) => {
-        if (!req) {
-          return ''
-        }
-        const { token, user } = req
-
-        const setupURL = `${process.env.DOMAIN || "http://localhost:3000"}/admin/reset/${token}`
-
-        return `
-          <h1>Welcome, ${user.email}!</h1>
-          <p>You have been invited to manage your organization's description and events.</p>
-          <p><a href="${setupURL}">Click here to set your password and activate your account</a></p>
-        `
-      },
+      generateEmailSubject: () => setupEmailSubject,
+      generateEmailHTML: (req) => (req ? setupEmailHTML(req.token ?? '', req.user) : ''),
     },
   },
 
@@ -51,13 +50,23 @@ export const Users: CollectionConfig = {
       async ({ doc, operation, req }) => {
         if (operation === 'create') {
           try {
-            await req.payload.forgotPassword({
+            // Only create the token here and send the email ourselves: when
+            // `forgotPassword` sends it, it looks the user up outside of this
+            // transaction, does not find them yet and silently does nothing.
+            const token = await req.payload.forgotPassword({
               collection: 'users',
               data: {
                 email: doc.email,
               },
               req,
-              disableEmail: false,
+              disableEmail: true,
+            })
+            if (!token) throw new Error(`No reset token created for user ${doc.id}`)
+
+            await req.payload.sendEmail({
+              to: doc.email,
+              subject: setupEmailSubject,
+              html: setupEmailHTML(token, doc),
             })
             console.log(`Invite email dispatched to ${doc.email}`)
           } catch (error) {
