@@ -1,6 +1,7 @@
 import type { Endpoint, PayloadRequest, Where } from 'payload'
 import { expand } from '@/lib/occurrences/expand'
 import { getCached, setCached } from '@/lib/occurrences/cache'
+import { websiteOf } from '@/lib/website'
 import { addLocalDays, daysBetween, isDateString, todayLocal } from '@/lib/occurrences/time'
 import {
   EVENT_TYPES,
@@ -117,11 +118,12 @@ export const occurrencesEndpoint: Endpoint = {
     }
     if (danceStyleId !== undefined) {
       // Events without any dance style are still relevant: the frontend groups
-      // them as "alle Stile / nicht angegeben".
+      // them as "alle Stile / nicht angegeben". Socials never have one.
       and.push({
         or: [
           { danceStyles: { in: [danceStyleId] } },
           { danceStyles: { exists: false } },
+          { type: { equals: 'social' } },
         ],
       })
     }
@@ -152,7 +154,10 @@ export const occurrencesEndpoint: Endpoint = {
         id: event.id,
         title: event.title,
         type: event.type as EventType,
-        level: event.level,
+        musicStyle: (event.type === 'social' && event.musicStyle) || null,
+        liveMusic: event.type === 'social' && Boolean(event.liveMusic),
+        festival: event.type === 'event' && Boolean(event.festival),
+        beginner: event.type === 'class' && Boolean(event.beginner),
         description:
           locale === 'en'
             ? event.description?.en || event.description?.de || ''
@@ -163,10 +168,11 @@ export const occurrencesEndpoint: Endpoint = {
                 id: organizer.id,
                 name: organizer.name,
                 slug: organizer.slug,
+                website: websiteOf(organizer.links),
               }
             : { id: organizer },
         ),
-        danceStyles: (event.danceStyles ?? []).map((style) =>
+        danceStyles: (event.type === 'social' ? [] : (event.danceStyles ?? [])).map((style) =>
           typeof style === 'object' && style !== null
             ? {
                 id: style.id,

@@ -1,10 +1,11 @@
-import type { CollectionConfig, Field } from 'payload'
+import type { CollectionConfig, Field, PayloadRequest } from 'payload'
 import {
   eventCreate,
   eventDelete,
   eventRead,
   eventUpdate,
   isAtLeastWriterField,
+  memberOrganizationIDs,
 } from '@/access'
 import { locationGroup } from '@/fields/location'
 import {
@@ -183,6 +184,12 @@ export const Events: CollectionConfig = {
           relationTo: 'organizations',
           hasMany: true,
           required: true,
+          // Users linked to exactly one organization do not have to pick it.
+          defaultValue: async ({ req }: { req?: PayloadRequest }) => {
+            if (!req?.user) return undefined
+            const ids = await memberOrganizationIDs(req)
+            return ids.length === 1 ? ids : undefined
+          },
           access: {
             // Members keep the organizers of their events as they are.
             update: isAtLeastWriterField,
@@ -209,6 +216,7 @@ export const Events: CollectionConfig = {
           relationTo: 'dances',
           hasMany: true,
           label: { de: 'Tanzstil', en: 'Dance style' },
+          admin: { condition: (data) => data?.type !== 'social' },
           // The required-ness depends on the sibling `type`. Payload's `required`
           // cannot express that reliably with conditional fields, so validate here.
           validate: (value: unknown, { siblingData }: { siblingData?: Record<string, unknown> }) => {
@@ -220,21 +228,44 @@ export const Events: CollectionConfig = {
             return true
           },
         },
+        // Metadata of a single event type. `clearForeignMetadata` empties it
+        // when an event changes to another type.
         {
-          name: 'level',
+          name: 'musicStyle',
           type: 'select',
-          label: { de: 'Niveau', en: 'Level' },
-          admin: {
-            condition: (data) =>
-              CLASS_LIKE_TYPES.includes(data?.type as EventType),
-          },
+          defaultValue: 'mid',
+          label: { de: 'Musikstil', en: 'Music style' },
           options: [
-            { value: 'all', label: { de: 'Alle Niveaus', en: 'All levels' } },
-            { value: 'beginner', label: { de: 'Anfänger', en: 'Beginner' } },
-            { value: 'intermediate', label: { de: 'Mittelstufe', en: 'Intermediate' } },
-            { value: 'advanced', label: { de: 'Fortgeschritten', en: 'Advanced' } },
-            { value: 'open', label: { de: 'Offen', en: 'Open' } },
+            { value: 'slow', label: { de: 'Langsam', en: 'Slow' } },
+            { value: 'mid', label: { de: 'Mittel', en: 'Mid' } },
+            { value: 'fast', label: { de: 'Schnell', en: 'Fast' } },
           ],
+          admin: {
+            condition: (data) => data?.type === 'social',
+            components: { Field: '@/components/MusicStyleField' },
+          },
+        },
+        {
+          name: 'liveMusic',
+          type: 'checkbox',
+          defaultValue: false,
+          label: { de: 'Live-Musik?', en: 'Live music?' },
+          admin: { condition: (data) => data?.type === 'social' },
+        },
+        {
+          name: 'festival',
+          type: 'checkbox',
+          defaultValue: false,
+          label: { de: 'Festival?', en: 'Festival?' },
+          admin: { condition: (data) => data?.type === 'event' },
+        },
+        {
+          // Edited in the Courses view.
+          name: 'beginner',
+          type: 'checkbox',
+          defaultValue: false,
+          label: { de: 'Anfänger:innen?', en: 'Beginner?' },
+          admin: { condition: (data) => data?.type === 'class' },
         },
       ],
     },
@@ -243,6 +274,11 @@ export const Events: CollectionConfig = {
       label: { de: 'Ort', en: 'Location' },
       admin: { initCollapsed: false },
       fields: [
+        {
+          name: 'organizerLocationDefault',
+          type: 'ui',
+          admin: { components: { Field: '@/components/OrganizerLocationDefault' } },
+        },
         locationGroup('location', 'Ort', 'Location', {
           readOnlyParts: true,
           hideAddress: true,

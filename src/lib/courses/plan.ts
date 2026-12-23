@@ -146,6 +146,7 @@ const rowForEvents = (
       danceStyleIds: [],
       location: null,
       note: '',
+      beginner: false,
       lockedClasses: events.map(eventLabel),
     }
   }
@@ -157,6 +158,7 @@ const rowForEvents = (
     danceStyleIds: [...new Set(relationIDs(event?.danceStyles))],
     location: locationsEqual(location, defaultLocation) ? null : location,
     note: String(event?.description?.de || event?.description?.en || '').trim(),
+    beginner: Boolean(event?.beginner),
   }
 }
 
@@ -186,8 +188,7 @@ type PlanInput = {
 /**
  * Turns submitted rows into the smallest set of writes. Weekdays that are not
  * submitted, or submitted unchanged, are never touched. Updates contain only
- * the edited fields, so an existing class keeps its times, end, exceptions and
- * level. All rows are validated before anything is returned.
+ * the edited fields, so an existing class keeps its times, end and exceptions. All rows are validated before anything is returned.
  */
 export const planCourseSave = ({
   danceNames,
@@ -224,13 +225,15 @@ export const planCourseSave = ({
     const danceIDs = [...new Set(relationIDs(input.danceStyleIds))]
     const note = typeof input.note === 'string' ? input.note.trim() : ''
     const location = normalizeLocation(input.location)
+    const beginner = typeof input.beginner === 'boolean' ? input.beginner : current.beginner
 
     const dancesChanged =
       danceIDs.length !== current.danceStyleIds.length ||
       danceIDs.some((id) => !current.danceStyleIds.includes(id))
     const noteChanged = note !== current.note
     const locationChanged = !sameLocationValue(location, current.location)
-    if (!dancesChanged && !noteChanged && !locationChanged) continue
+    const beginnerChanged = beginner !== current.beginner
+    if (!dancesChanged && !noteChanged && !locationChanged && !beginnerChanged) continue
 
     if (current.lockedClasses) {
       throw new APIError(
@@ -240,7 +243,9 @@ export const planCourseSave = ({
     }
 
     const event = existing[0]
-    if (!danceIDs.length && !note && !location) {
+    // On an empty weekday a lone tick falls through to the dance style error;
+    // it does not keep an existing class from being removed.
+    if (!danceIDs.length && !note && !location && (event || !beginner)) {
       if (event) operations.push({ kind: 'delete', id: event.id })
       continue
     }
@@ -280,6 +285,7 @@ export const planCourseSave = ({
         if (event.title === titleFor(current.danceStyleIds)) data.title = titleFor(danceIDs)
       }
       if (noteChanged) data.description = { de: note, en: note }
+      if (beginnerChanged) data.beginner = beginner
       if (locationChanged) data.location = locationForSave(location ?? defaultLocation)
       operations.push({ kind: 'update', id: event.id, data })
       continue
@@ -293,6 +299,7 @@ export const planCourseSave = ({
         description: { de: note, en: note },
         organizers: [organization.id],
         danceStyles: danceIDs.map(rawID),
+        beginner,
         location: locationForSave(location ?? defaultLocation),
         schedule: [
           {

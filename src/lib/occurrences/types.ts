@@ -10,8 +10,12 @@ import type { AddressParts } from '../location'
 export const EVENT_TYPES = ['social', 'event', 'class'] as const
 export type EventType = (typeof EVENT_TYPES)[number]
 
-/** Types where a dance style is mandatory and a level is shown. */
+/** Types where a dance style is mandatory. */
 export const CLASS_LIKE_TYPES: readonly EventType[] = ['class']
+
+/** Music tempo of a social, slowest first. */
+export const MUSIC_STYLES = ['slow', 'mid', 'fast'] as const
+export type MusicStyle = (typeof MUSIC_STYLES)[number]
 
 /**
  * Upper bounds for schedule numbers. Enforced on the fields, in
@@ -126,10 +130,18 @@ export interface PublicEventSummary {
   id: number | string
   title: string
   type: EventType
-  level?: null | string
+  /** Socials only; null if not set. */
+  musicStyle: MusicStyle | null
+  /** Socials only, otherwise false. */
+  liveMusic: boolean
+  /** Events only, otherwise false. */
+  festival: boolean
+  /** Classes only, otherwise false. */
+  beginner: boolean
   /** Plain-text description in the requested locale ('' if empty). */
   description: string
-  organizers: { id: number | string; name?: string; slug?: string }[]
+  organizers: { id: number | string; name?: string; slug?: string; website?: null | string }[]
+  /** Always empty for socials. */
   danceStyles: {
     id: number | string
     name?: string

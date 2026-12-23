@@ -25,6 +25,8 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { default as default_6aaeb6e63c7eaf96e6a713d7ae8a24d3 } from '@/components/EventTypeField'
 import { default as default_94f79ae6452e9939149c81c8ed06ca3d } from '@/components/CharacterLimitDescription'
 import { default as default_0977c5bd5bb86347ada5f0118fc97e1a } from '@/components/DanceStylesLabel'
+import { default as default_d880325cac067a5d763bff25dbc330f6 } from '@/components/MusicStyleField'
+import { default as default_5f441dcdcb9400073eff3c89dd2f79fa } from '@/components/OrganizerLocationDefault'
 import { default as default_62bd8abbbb2481494468e4bcf06068bf } from '@/components/LocationPicker'
 import { default as default_02d4fe1937917896cc1c2a8b9766abe3 } from '@/components/AddressSummary'
 import { default as default_7b2f287db224e74b78e5eb244b96e796 } from '@/components/NoLabel'
@@ -67,6 +69,8 @@ export const importMap = {
   "@/components/EventTypeField#default": default_6aaeb6e63c7eaf96e6a713d7ae8a24d3,
   "@/components/CharacterLimitDescription#default": default_94f79ae6452e9939149c81c8ed06ca3d,
   "@/components/DanceStylesLabel#default": default_0977c5bd5bb86347ada5f0118fc97e1a,
+  "@/components/MusicStyleField#default": default_d880325cac067a5d763bff25dbc330f6,
+  "@/components/OrganizerLocationDefault#default": default_5f441dcdcb9400073eff3c89dd2f79fa,
   "@/components/LocationPicker#default": default_62bd8abbbb2481494468e4bcf06068bf,
   "@/components/AddressSummary#default": default_02d4fe1937917896cc1c2a8b9766abe3,
   "@/components/NoLabel#default": default_7b2f287db224e74b78e5eb244b96e796,

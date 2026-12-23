@@ -6,7 +6,7 @@ import type {
 import { APIError, ValidationError } from 'payload'
 import { isAtLeastWriterUser, memberOrganizationIDs } from '@/access'
 import { firstAndLast, scheduleProblems } from '@/lib/occurrences/schedule'
-import { CLASS_LIKE_TYPES, type EventType, type ScheduleValue } from '@/lib/occurrences/types'
+import type { EventType, ScheduleValue } from '@/lib/occurrences/types'
 import { pruneExceptions } from '@/lib/occurrences/prune'
 import { todayLocal } from '@/lib/occurrences/time'
 
@@ -21,15 +21,15 @@ const relationIDs = (value: unknown): (number | string)[] =>
 const isFilled = (value: unknown) => value !== null && value !== undefined && value !== ''
 
 /**
- * Prefill the event location from the first organizer's default location when
- * an organizer has been picked but no address was entered yet.
+ * Prefill the event location from the organizer's default location when there
+ * is exactly one organizer and no address was entered yet.
  */
 export const prepareEvent: CollectionBeforeValidateHook = async ({ data, operation, req }) => {
   const next = { ...data }
   if (operation !== 'create') return next
 
-  const [organizerId] = relationIDs(next.organizers)
-  if (!organizerId) return next
+  const [organizerId, ...others] = relationIDs(next.organizers)
+  if (!organizerId || others.length) return next
 
   try {
     const organization = await req.payload.findByID({
@@ -102,6 +102,16 @@ export const enforceEventOrganizerScope: CollectionBeforeValidateHook = async ({
   return data
 }
 
+/** Metadata belongs to one event type; empty it for all others. */
+export const clearForeignMetadata = (type: EventType | undefined) => {
+  if (!type) return {}
+  return {
+    ...(type === 'social' ? { danceStyles: [] } : { musicStyle: null, liveMusic: false }),
+    ...(type === 'event' ? {} : { festival: false }),
+    ...(type === 'class' ? {} : { beginner: false }),
+  }
+}
+
 /**
  * Derives the prefilter bounds and prunes exceptions.
  *
@@ -119,8 +129,7 @@ export const deriveEventFields: CollectionBeforeChangeHook = ({
   const exceptions = next.exceptions === undefined ? originalDoc?.exceptions : next.exceptions
   const type = (next.type ?? originalDoc?.type) as EventType | undefined
 
-  // `level` only applies to class-like types; clear it when the type changes.
-  if (type && !CLASS_LIKE_TYPES.includes(type)) next.level = null
+  Object.assign(next, clearForeignMetadata(type))
 
   const problems = scheduleProblems(schedule)
   if (problems.length) {

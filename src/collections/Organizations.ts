@@ -147,6 +147,12 @@ export const Organizations: CollectionConfig = {
       name: 'links',
       type: 'array',
       label: { de: 'Links', en: 'Links' },
+      admin: {
+        description: {
+          de: 'Der erste Link wird als Website bei den Kursen angezeigt.',
+          en: 'The first link is shown as the website next to classes.',
+        },
+      },
       access: { update: isAtLeastWriterField },
       labels: {
         singular: { de: 'Link', en: 'Link' },

@@ -173,6 +173,7 @@ export const CoursesEditor: React.FC<Props> = ({
             <tr>
               <th className="courses-table__day-col">{t('Wochentag', 'Weekday')}</th>
               <th>{t('Tanzstile', 'Dance styles')}</th>
+              <th className="courses-table__beginner-col">{t('Anfänger:innen?', 'Beginner?')}</th>
               <th className="courses-table__location-col">{t('Ort', 'Location')}</th>
               <th className="courses-table__note-col">{t('Notiz', 'Note')}</th>
             </tr>
@@ -184,6 +185,7 @@ export const CoursesEditor: React.FC<Props> = ({
                 danceStyleIds: [],
                 location: null,
                 note: '',
+                beginner: false,
               }
               const selectedOptions = row.danceStyleIds
                 .map((id) => optionByValue.get(id))
@@ -194,7 +196,7 @@ export const CoursesEditor: React.FC<Props> = ({
                     <th scope="row" className="courses-table__day">
                       {t(WEEKDAY_LABELS[weekday].de, WEEKDAY_LABELS[weekday].en)}
                     </th>
-                    <td colSpan={3}>
+                    <td colSpan={4}>
                       <strong>{row.lockedClasses.join(', ')}</strong>
                       <p className="courses-table__locked">
                         {t(
@@ -233,6 +235,19 @@ export const CoursesEditor: React.FC<Props> = ({
                         }}
                       />
                     </div>
+                  </td>
+                  <td>
+                    <label className="courses-table__beginner">
+                      <input
+                        type="checkbox"
+                        aria-label={`${t('Anfänger:innen', 'Beginner')} – ${t(WEEKDAY_LABELS[weekday].de, WEEKDAY_LABELS[weekday].en)}`}
+                        checked={row.beginner}
+                        onChange={(event) => updateRow(weekday, { beginner: event.target.checked })}
+                      />
+                      <span className="courses-table__cell-label">
+                        {t('Anfänger:innen?', 'Beginner?')}
+                      </span>
+                    </label>
                   </td>
                   <td>
                     <span className="courses-table__cell-label">{t('Ort', 'Location')}</span>

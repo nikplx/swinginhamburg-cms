@@ -24,6 +24,7 @@ export interface CourseRow {
   /** `null` means "use the organization's default location". */
   location: CourseLocation | null
   note: string
+  beginner: boolean
   /**
    * Set when the weekday holds classes one weekly row cannot represent
    * (several classes, a class on several weekdays, monthly classes). The row

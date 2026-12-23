@@ -202,6 +202,9 @@ export interface Organization {
    * These users may edit the organization description. Linking is optional and managed by writers.
    */
   members?: (number | User)[] | null;
+  /**
+   * The first link is shown as the website next to classes.
+   */
   links?:
     | {
         label: string;
@@ -300,7 +303,10 @@ export interface Event {
    */
   organizers: (number | Organization)[];
   danceStyles?: (number | Dance)[] | null;
-  level?: ('all' | 'beginner' | 'intermediate' | 'advanced' | 'open') | null;
+  musicStyle?: ('slow' | 'mid' | 'fast') | null;
+  liveMusic?: boolean | null;
+  festival?: boolean | null;
+  beginner?: boolean | null;
   location?: {
     name?: string | null;
     street?: string | null;
@@ -562,7 +568,10 @@ export interface EventsSelect<T extends boolean = true> {
       };
   organizers?: T;
   danceStyles?: T;
-  level?: T;
+  musicStyle?: T;
+  liveMusic?: T;
+  festival?: T;
+  beginner?: T;
   location?:
     | T
     | {

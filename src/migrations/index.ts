@@ -10,6 +10,9 @@ import * as migration_20260612_220819 from './20260612_220819';
 import * as migration_20261121_182247_new_events_model from './20261121_182247_new_events_model';
 import * as migration_20261222_211653_event_description_plain_text from './20261222_211653_event_description_plain_text';
 import * as migration_20261222_212815_organization_description_plain_text from './20261222_212815_organization_description_plain_text';
+import * as migration_20261223_110254_event_type_metadata from './20261223_110254_event_type_metadata';
+import * as migration_20261223_110603_drop_event_level from './20261223_110603_drop_event_level';
+import * as migration_20261223_111348_music_style_default from './20261223_111348_music_style_default';
 
 export const migrations = [
   {
@@ -70,6 +73,21 @@ export const migrations = [
   {
     up: migration_20261222_212815_organization_description_plain_text.up,
     down: migration_20261222_212815_organization_description_plain_text.down,
-    name: '20261222_212815_organization_description_plain_text'
+    name: '20261222_212815_organization_description_plain_text',
+  },
+  {
+    up: migration_20261223_110254_event_type_metadata.up,
+    down: migration_20261223_110254_event_type_metadata.down,
+    name: '20261223_110254_event_type_metadata',
+  },
+  {
+    up: migration_20261223_110603_drop_event_level.up,
+    down: migration_20261223_110603_drop_event_level.down,
+    name: '20261223_110603_drop_event_level',
+  },
+  {
+    up: migration_20261223_111348_music_style_default.up,
+    down: migration_20261223_111348_music_style_default.down,
+    name: '20261223_111348_music_style_default'
   },
 ];

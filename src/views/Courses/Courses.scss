@@ -108,12 +108,36 @@
   width: 8.5rem;
 }
 
+.courses-table__beginner-col {
+  width: 9.5rem;
+}
+
+.courses-table__beginner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  cursor: pointer;
+
+  input {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: inherit;
+  }
+
+  .courses-table__cell-label {
+    margin-bottom: 0;
+  }
+}
+
 .courses-table__location-col {
-  width: 27%;
+  width: 25%;
 }
 
 .courses-table__note-col {
-  width: 27%;
+  width: 25%;
 }
 
 .courses-table__day {

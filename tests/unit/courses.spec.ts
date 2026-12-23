@@ -78,6 +78,18 @@ describe('courses table', () => {
     expect(plan(events, [row(events, 'MO', empty)])).toEqual([{ kind: 'delete', id: 1 }])
   })
 
+  it('stores the beginner tick on its own and ignores it when a row is emptied', () => {
+    const events = [event(1, weekly(['MO']), { beginner: true })]
+    expect(row(events, 'MO').beginner).toBe(true)
+    expect(plan(events, [row(events, 'MO', { beginner: false })])).toEqual([
+      { kind: 'update', id: 1, data: { _status: 'published', beginner: false } },
+    ])
+    expect(plan(events, [row(events, 'MO', { danceStyleIds: [], note: '' })])).toEqual([
+      { kind: 'delete', id: 1 },
+    ])
+    expect(() => plan([], [row([], 'MO', { beginner: true })])).toThrow(/dance style/)
+  })
+
   it('rejects an edited row without a dance style', () => {
     expect(() => plan([], [row([], 'MO', { note: 'Hi' })])).toThrow(/dance style/)
   })
