@@ -76,3 +76,60 @@
 .courses-nav-link--active {
   color: var(--theme-text);
 }
+
+// "Kurse / Courses" card above the default dashboard cards.
+.courses-dashboard {
+  margin-bottom: var(--base);
+  // Payload pads every dashboard widget by 6px; line up with them.
+  padding: 6px;
+}
+
+// Payload's breadcrumb does not shrink on phones, so long titles push the
+// header past the viewport and the whole page scrolls sideways. Truncate the
+// labels instead.
+@media (max-width: 768px) {
+  .app-header__step-nav-wrapper,
+  .step-nav.app-header__step-nav,
+  .step-nav.app-header__step-nav > a:not(.step-nav__home),
+  .step-nav.app-header__step-nav > .step-nav__last {
+    min-width: 0;
+  }
+
+  .step-nav.app-header__step-nav > .step-nav__home,
+  .app-header__localizer-spacing {
+    flex-shrink: 0;
+  }
+}
+
+// Site name and dashboard greeting, in the public site's headline font.
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('./fonts/bricolage-grotesque-latin-800.woff2') format('woff2');
+}
+
+.brand-title {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: clamp(2rem, 8vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--accent);
+}
+
+.welcome-header {
+  margin-bottom: calc(var(--base) * 1.5);
+  padding: 6px;
+}
+
+.welcome-header__title {
+  margin: 0;
+  line-height: 1.1;
+}
+
+.welcome-header__greeting {
+  margin: 0.5rem 0 0;
+  font-size: 1.15rem;
+  color: var(--theme-elevation-600);
+}

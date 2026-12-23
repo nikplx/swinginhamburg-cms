@@ -1,19 +1,17 @@
 import React from 'react'
 import { redirect } from 'next/navigation'
 import { DefaultTemplate } from '@payloadcms/next/templates'
+import { SetStepNav } from '@payloadcms/ui'
 import { formatAdminURL } from 'payload/shared'
 import {
   danceName,
   fetchDances,
-  loadAccessibleOrganizations,
   loadCourseRows,
+  loadEditableOrganizations,
 } from '@/lib/courses/server'
 import { CoursesEditor } from './CoursesEditor'
 
 type Props = Record<string, any>
-
-const first = (value: unknown): string =>
-  Array.isArray(value) ? String(value[0] ?? '') : value == null ? '' : String(value)
 
 export default async function CoursesView(props: Props) {
   const { i18n, initPageResult, locale, params, searchParams, viewActions } = props
@@ -35,20 +33,14 @@ export default async function CoursesView(props: Props) {
   }
 
   const adminLanguage = i18n?.language === 'en' ? 'en' : 'de'
-  const [dances, { canChooseOrganization, organizations }] = await Promise.all([
+  const [dances, organizations] = await Promise.all([
     fetchDances(req, currentUser),
-    loadAccessibleOrganizations(req, currentUser),
+    loadEditableOrganizations(req, currentUser),
   ])
-
-  const requestedOrganization = first(searchParams?.organization)
-  const selectedOrganization =
-    organizations.find((organization) => String(organization.id) === requestedOrganization) ??
-    organizations[0] ??
-    null
-
-  const rows = selectedOrganization
-    ? await loadCourseRows(req, currentUser, selectedOrganization)
-    : []
+  const requested = [searchParams?.organization].flat()[0]
+  const organization =
+    organizations.find(({ id }) => String(id) === String(requested)) ?? organizations[0] ?? null
+  const rows = organization ? await loadCourseRows(req, currentUser, organization) : []
 
   const danceOptions = dances.map((dance) => ({
     label: danceName(dance, adminLanguage),
@@ -72,20 +64,16 @@ export default async function CoursesView(props: Props) {
       viewActions={viewActions}
       visibleEntities={visibleEntities}
     >
+      {/* Without this the header breadcrumb keeps showing the previous page. */}
+      <SetStepNav nav={[{ label: { de: 'Kurse', en: 'Courses' } }]} />
       <div className="courses-page">
-        {selectedOrganization ? (
+        {organization ? (
           <CoursesEditor
-            key={String(selectedOrganization.id)}
-            organizationId={String(selectedOrganization.id)}
-            organizations={organizations.map((organization) => ({
-              id: String(organization.id),
-              name: organization.name,
-            }))}
-            showOrganizationSelector={
-              canChooseOrganization || organizations.length > 1
-            }
+            key={String(organization.id)}
+            organizationId={String(organization.id)}
+            organizations={organizations.map(({ id, name }) => ({ id: String(id), name }))}
             danceOptions={danceOptions}
-            defaultLocation={selectedOrganization.defaultLocation}
+            defaultLocation={organization.defaultLocation}
             initialRows={rows}
           />
         ) : (

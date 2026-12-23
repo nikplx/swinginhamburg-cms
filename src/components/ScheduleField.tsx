@@ -7,6 +7,7 @@ import {
   ChevronIcon,
   Collapsible,
   DatePicker,
+  EditIcon,
   FieldDescription,
   FieldLabel,
   Pill,
@@ -19,7 +20,9 @@ import {
   useForm,
   useFormFields,
 } from '@payloadcms/ui'
+import { RefreshIcon } from '@payloadcms/ui/icons/Refresh'
 import { TrashIcon } from '@payloadcms/ui/icons/Trash'
+import { XIcon } from '@payloadcms/ui/icons/X'
 import { reduceFieldsToValues } from 'payload/shared'
 import { useAdminLocale, useAdminText } from './useAdminText'
 import './ScheduleField.scss'
@@ -39,6 +42,39 @@ import {
   type ScheduleBlock,
   type WeekdayCode,
 } from '@/lib/occurrences'
+
+/** Payload has no clock icon; drawn to match its 20px stroke icons. */
+const ClockIcon: React.FC = () => (
+  <svg className="icon icon--clock" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+    <path
+      className="stroke"
+      d="M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12ZM10 7V10L12 11.5"
+      strokeLinecap="square"
+    />
+  </svg>
+)
+
+/**
+ * Occurrence action. The text label is visually hidden when the preview is
+ * narrow, so it stays the accessible name of the icon-only button.
+ */
+const PreviewAction: React.FC<{
+  disabled?: boolean
+  icon: React.ReactNode
+  label: string
+  onClick: () => void
+}> = ({ disabled, icon, label, onClick }) => (
+  <button
+    type="button"
+    className="schedule-preview__action schedule-preview__action--icon"
+    disabled={disabled}
+    title={label}
+    onClick={onClick}
+  >
+    {icon}
+    <span className="schedule-preview__action-label">{label}</span>
+  </button>
+)
 
 type Props = {
   path: string
@@ -957,7 +993,7 @@ export const ScheduleField: React.FC<Props> = ({ path, readOnly }) => {
                   <div className="schedule-preview__details">
                     <div className="schedule-preview__summary">
                       <span>
-                        {time}–{end}
+                        {occurrence.allDay ? t('Ganztägig', 'All day') : `${time}–${end}`}
                       </span>
                       {occurrence.cancelled && (
                         <Pill pillStyle="warning" size="small">
@@ -971,45 +1007,41 @@ export const ScheduleField: React.FC<Props> = ({ path, readOnly }) => {
                   </div>
 
                   <div className="schedule-preview__actions">
-                    <button
-                      type="button"
-                      className="schedule-preview__action"
+                    <PreviewAction
                       disabled={readOnly}
+                      icon={occurrence.cancelled ? <RefreshIcon /> : <XIcon />}
+                      label={
+                        occurrence.cancelled
+                          ? t('Absage aufheben', 'Undo cancellation')
+                          : t('Absagen', 'Cancel')
+                      }
                       onClick={() =>
                         writeException(occurrence.date, {
                           cancelled: !occurrence.cancelled,
                         })
                       }
-                    >
-                      {occurrence.cancelled
-                        ? t('Absage aufheben', 'Undo cancellation')
-                        : t('Absagen', 'Cancel')}
-                    </button>
-                    <button
-                      type="button"
-                      className="schedule-preview__action"
+                    />
+                    <PreviewAction
                       disabled={readOnly}
+                      icon={<EditIcon />}
+                      label={t('Notiz', 'Note')}
                       onClick={() => {
                         setEditNote(occurrence.date)
                         setDraftNote(exceptions[occurrence.date]?.note ?? '')
                         setEditTime(null)
                       }}
-                    >
-                      {t('Notiz', 'Note')}
-                    </button>
-                    <button
-                      type="button"
-                      className="schedule-preview__action"
+                    />
+                    <PreviewAction
                       disabled={readOnly}
+                      icon={<ClockIcon />}
+                      label={t('Zeit', 'Time')}
                       onClick={() => {
                         setEditTime(occurrence.date)
-                        setDraftStart(exceptions[occurrence.date]?.startTime ?? time)
-                        setDraftEnd(exceptions[occurrence.date]?.endTime ?? end)
+                        setDraftStart(exceptions[occurrence.date]?.startTime ?? (occurrence.allDay ? '' : time))
+                        setDraftEnd(exceptions[occurrence.date]?.endTime ?? (occurrence.allDay ? '' : end))
                         setEditNote(null)
                       }}
-                    >
-                      {t('Zeit', 'Time')}
-                    </button>
+                    />
                   </div>
 
                   {(isEditingTime || editNote === occurrence.date) && (

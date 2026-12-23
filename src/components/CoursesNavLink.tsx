@@ -6,15 +6,14 @@ import { usePathname } from 'next/navigation'
 import { formatAdminURL } from 'payload/shared'
 import { useAdminText } from './useAdminText'
 
-/** Sidebar entry for the weekly Courses view, shown below Veranstaltungen. */
+/** Sidebar entry for the weekly Courses view. */
 export default function CoursesNavLink() {
   const t = useAdminText()
   const { user } = useAuth()
   const { config } = useConfig()
   const pathname = usePathname()
 
-  const role = (user as { role?: string } | null)?.role
-  if (!role || role === 'guest') return null
+  if (!user) return null
 
   const href = formatAdminURL({
     adminRoute: config.routes.admin,

@@ -34,11 +34,14 @@ export default buildConfig({
       // document locale switcher.
       header: ['@/components/HideLocaleSwitcherForSchool'],
       afterNavLinks: ['@/components/CoursesNavLink'],
+      beforeDashboard: ['@/components/WelcomeHeader', '@/components/CoursesDashboardCard'],
+      graphics: { Logo: '@/components/BrandTitle' },
       views: {
         courses: {
           Component: '@/views/Courses',
           path: '/courses',
           exact: true,
+          meta: { title: 'Kurse' },
         },
       },
     },

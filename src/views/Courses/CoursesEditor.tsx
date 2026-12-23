@@ -10,12 +10,10 @@ import type { CourseLocation, CourseRow } from '@/lib/courses/types'
 import { CourseLocationInput } from './CourseLocationInput'
 import './Courses.scss'
 
-type OrganizationOption = { id: string; name: string }
-
 type Props = {
   organizationId: string
-  organizations: OrganizationOption[]
-  showOrganizationSelector: boolean
+  /** Every organization the user may edit; offered as a dropdown if several. */
+  organizations: { id: string; name: string }[]
   danceOptions: { label: string; value: string }[]
   defaultLocation: CourseLocation | null
   initialRows: CourseRow[]
@@ -41,7 +39,6 @@ const cloneRows = (rows: CourseRow[]): CourseRow[] =>
 export const CoursesEditor: React.FC<Props> = ({
   organizationId,
   organizations,
-  showOrganizationSelector,
   danceOptions,
   defaultLocation,
   initialRows,
@@ -50,6 +47,8 @@ export const CoursesEditor: React.FC<Props> = ({
   const router = useRouter()
   const { config } = useConfig()
   const [rows, setRows] = useState<CourseRow[]>(() => cloneRows(initialRows))
+  // Last saved state; only weekdays that differ from it are submitted.
+  const [savedRows, setSavedRows] = useState<CourseRow[]>(() => cloneRows(initialRows))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<null | string>(null)
   const [success, setSuccess] = useState<null | string>(null)
@@ -59,21 +58,35 @@ export const CoursesEditor: React.FC<Props> = ({
     [danceOptions],
   )
 
+  const changedRows = rows.filter(
+    (row) =>
+      JSON.stringify(row) !==
+      JSON.stringify(savedRows.find((saved) => saved.weekday === row.weekday)),
+  )
+
+  const organizationName = organizations.find(({ id }) => id === organizationId)?.name ?? ''
+
+  const changeOrganization = (nextId: string) => {
+    if (
+      changedRows.length > 0 &&
+      !window.confirm(
+        t(
+          'Nicht gespeicherte Änderungen verwerfen?',
+          'Discard unsaved changes?',
+        ),
+      )
+    ) {
+      return
+    }
+    const url = formatAdminURL({ adminRoute: config.routes.admin, path: '/courses' })
+    router.push(`${url}?organization=${encodeURIComponent(nextId)}`)
+  }
+
   const updateRow = (weekday: WeekdayCode, changes: Partial<CourseRow>) => {
     setSuccess(null)
     setRows((current) =>
       current.map((row) => (row.weekday === weekday ? { ...row, ...changes } : row)),
     )
-  }
-
-  const changeOrganization = (nextId: string) => {
-    if (!nextId || nextId === organizationId) return
-    const url = formatAdminURL({
-      adminRoute: config.routes.admin,
-      path: '/courses',
-      serverURL: config.serverURL,
-    })
-    window.location.href = `${url}?organization=${encodeURIComponent(nextId)}`
   }
 
   const save = async () => {
@@ -93,14 +106,17 @@ export const CoursesEditor: React.FC<Props> = ({
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ organizationId, rows }),
+        body: JSON.stringify({ organizationId, rows: changedRows }),
       })
       const result = await response.json().catch(() => ({}))
       if (!response.ok) {
         setError(result.error || t('Speichern fehlgeschlagen.', 'Saving failed.'))
         return
       }
-      if (Array.isArray(result.rows)) setRows(cloneRows(result.rows))
+      if (Array.isArray(result.rows)) {
+        setRows(cloneRows(result.rows))
+        setSavedRows(cloneRows(result.rows))
+      }
       setSuccess(t('Kurse gespeichert.', 'Courses saved.'))
       router.refresh()
     } catch (saveError) {
@@ -118,21 +134,21 @@ export const CoursesEditor: React.FC<Props> = ({
           <h1 className="courses-editor__title">{t('Kurse', 'Courses')}</h1>
           <p className="courses-editor__subtitle">
             {t(
-              'Wöchentlicher Kursplan deiner Organisation. Leere Zeilen werden nicht gespeichert.',
-              "Your organization's weekly course schedule. Empty rows are not saved.",
+              `Wöchentlicher Kursplan von ${organizationName}. Leere Zeilen werden nicht gespeichert.`,
+              `Weekly course schedule of ${organizationName}. Empty rows are not saved.`,
             )}
           </p>
         </div>
-        {showOrganizationSelector && (
+        {organizations.length > 1 && (
           <label className="courses-editor__organization">
             <span>{t('Organisation', 'Organization')}</span>
             <select
               value={organizationId}
               onChange={(event) => changeOrganization(event.target.value)}
             >
-              {organizations.map((organization) => (
-                <option key={organization.id} value={organization.id}>
-                  {organization.name}
+              {organizations.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
                 </option>
               ))}
             </select>
@@ -172,12 +188,31 @@ export const CoursesEditor: React.FC<Props> = ({
               const selectedOptions = row.danceStyleIds
                 .map((id) => optionByValue.get(id))
                 .filter((option): option is { label: string; value: string } => Boolean(option))
+              if (row.lockedClasses) {
+                return (
+                  <tr key={weekday}>
+                    <th scope="row" className="courses-table__day">
+                      {t(WEEKDAY_LABELS[weekday].de, WEEKDAY_LABELS[weekday].en)}
+                    </th>
+                    <td colSpan={3}>
+                      <strong>{row.lockedClasses.join(', ')}</strong>
+                      <p className="courses-table__locked">
+                        {t(
+                          'Mehrere oder besondere Kurse an diesem Tag lassen sich hier nicht bearbeiten. Sie bleiben unverändert.',
+                          'Several or special classes on this day cannot be edited here. They stay unchanged.',
+                        )}
+                      </p>
+                    </td>
+                  </tr>
+                )
+              }
               return (
                 <tr key={weekday}>
                   <th scope="row" className="courses-table__day">
                     {t(WEEKDAY_LABELS[weekday].de, WEEKDAY_LABELS[weekday].en)}
                   </th>
                   <td>
+                    <span className="courses-table__cell-label">{t('Tanzstile', 'Dance styles')}</span>
                     <div className="courses-table__select">
                       <ReactSelect
                         isMulti
@@ -200,6 +235,7 @@ export const CoursesEditor: React.FC<Props> = ({
                     </div>
                   </td>
                   <td>
+                    <span className="courses-table__cell-label">{t('Ort', 'Location')}</span>
                     <CourseLocationInput
                       value={row.location}
                       defaultLocation={defaultLocation}
@@ -207,7 +243,9 @@ export const CoursesEditor: React.FC<Props> = ({
                     />
                   </td>
                   <td>
+                    <span className="courses-table__cell-label">{t('Notiz', 'Note')}</span>
                     <textarea
+                      aria-label={`${t('Notiz', 'Note')} – ${t(WEEKDAY_LABELS[weekday].de, WEEKDAY_LABELS[weekday].en)}`}
                       className="courses-table__note"
                       rows={3}
                       maxLength={2000}
@@ -226,14 +264,14 @@ export const CoursesEditor: React.FC<Props> = ({
       <footer className="courses-editor__footer">
         <p className="courses-editor__hint">
           {t(
-            'Jede ausgefüllte Zeile wird als ganztägige, wöchentliche Veranstaltung mit der gewählten Tanzart gespeichert.',
-            'Each filled row is stored as an all-day weekly event with the selected dance styles.',
+            'Neue Zeilen werden als ganztägige, wöchentliche Veranstaltung gespeichert. Bestehende Kurse behalten ihre Zeiten.',
+            'New rows are stored as all-day weekly events. Existing courses keep their times.',
           )}
         </p>
         <Button
           type="button"
           buttonStyle="primary"
-          disabled={saving}
+          disabled={saving || changedRows.length === 0}
           onClick={() => void save()}
         >
           {saving ? t('Speichern …', 'Saving …') : t('Speichern', 'Save')}

@@ -1,5 +1,5 @@
 .courses-page {
-  padding: 2rem;
+  padding: var(--base) var(--gutter-h) var(--spacing-view-bottom);
   max-width: 1400px;
   width: 100%;
 }
@@ -12,6 +12,8 @@
 }
 
 .courses-editor {
+  // Lets the table adapt to the space left next to the sidebar.
+  container: courses-editor / inline-size;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -52,6 +54,7 @@
     background: var(--theme-input-bg);
     color: var(--theme-text);
     font: inherit;
+    font-size: 1rem;
   }
 }
 
@@ -60,7 +63,6 @@
 }
 
 .courses-table-wrap {
-  overflow-x: auto;
   border: 1px solid var(--theme-elevation-150);
   border-radius: var(--style-radius-m);
   background: var(--theme-elevation-0);
@@ -68,7 +70,6 @@
 
 .courses-table {
   width: 100%;
-  min-width: 960px;
   border-collapse: collapse;
   table-layout: fixed;
 
@@ -87,6 +88,14 @@
     letter-spacing: 0.03em;
     text-transform: uppercase;
     color: var(--theme-elevation-600);
+
+    &:first-child {
+      border-top-left-radius: var(--style-radius-m);
+    }
+
+    &:last-child {
+      border-top-right-radius: var(--style-radius-m);
+    }
   }
 
   tbody tr:last-child th,
@@ -112,8 +121,17 @@
   white-space: nowrap;
 }
 
-.courses-table__select {
-  min-width: 15rem;
+.courses-table__locked {
+  margin: 0.35rem 0 0;
+  color: var(--theme-elevation-600);
+}
+
+// Repeats the column heading above each field once the table is stacked.
+.courses-table__cell-label {
+  display: none;
+  margin-bottom: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--theme-elevation-600);
 }
 
 .courses-table__note {
@@ -288,4 +306,58 @@
   font-size: 0.85rem;
 }
 
+// Too narrow for four columns: show every weekday as its own card.
+@container courses-editor (max-width: 860px) {
+  .courses-table-wrap {
+    border: 0;
+    background: none;
+  }
 
+  .courses-table {
+    &,
+    tbody,
+    tr,
+    th,
+    td {
+      display: block;
+    }
+
+    thead {
+      display: none;
+    }
+
+    tbody tr {
+      border: 1px solid var(--theme-elevation-150);
+      border-radius: var(--style-radius-m);
+      background: var(--theme-elevation-0);
+
+      + tr {
+        margin-top: 1rem;
+      }
+    }
+
+    tbody th,
+    tbody td {
+      padding: 0.75rem 1rem;
+      border-bottom: 0;
+    }
+
+    tbody td {
+      padding-top: 0;
+    }
+  }
+
+  .courses-table__cell-label {
+    display: block;
+  }
+
+  .courses-editor__organization {
+    width: 100%;
+  }
+
+  // Comfortable touch targets.
+  .courses-link-button {
+    padding: 0.4rem 0;
+    font-size: 0.9rem;
+  }
+}

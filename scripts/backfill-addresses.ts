@@ -141,6 +141,8 @@ async function backfill(
       collection,
       id: doc.id,
       overrideAccess: true,
+      // Classes are otherwise only writable through the Courses view.
+      context: { allowCourseType: true },
       // Keep drafts as drafts; published documents stay published.
       ...(collection === 'events' && doc._status === 'draft' && { draft: true }),
       data: { [field]: { ...location, ...parts } },
