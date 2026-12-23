@@ -26,7 +26,7 @@ type Props = {
  */
 export const LocationPicker: React.FC<Props> = ({ path }) => {
   const basePath = path.replace(/\.?geocode$/, '')
-  const { dispatchFields } = useDocumentForm()
+  const { dispatchFields, setModified } = useDocumentForm()
   const t = useAdminText()
   const { i18n } = useTranslation()
 
@@ -88,6 +88,9 @@ export const LocationPicker: React.FC<Props> = ({ path }) => {
     // Suggest the venue name, but never overwrite one the editor entered.
     const suggestedName = venueNameFromNominatim(result)
     if (suggestedName && !venueName.trim()) update('name', suggestedName)
+
+    // `dispatchFields` alone would leave the save button disabled.
+    setModified(true)
   }
 
   return (

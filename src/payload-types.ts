@@ -148,7 +148,7 @@ export interface User {
    */
   role: 'admin' | 'writer' | 'school' | 'guest';
   /**
-   * Organizations whose description this user may edit.
+   * Organizations whose description, links and default location this user may edit.
    */
   organizations?: {
     docs?: (number | Organization)[];
@@ -199,7 +199,7 @@ export interface Organization {
     en: string;
   };
   /**
-   * These users may edit the organization description. Linking is optional and managed by writers.
+   * These users may edit the description, links and default location of the organization. Linking is optional and managed by writers.
    */
   members?: (number | User)[] | null;
   /**
@@ -219,9 +219,6 @@ export interface Organization {
     postcode?: string | null;
     city?: string | null;
     district?: string | null;
-    /**
-     * Composed from the fields above.
-     */
     address?: string | null;
     lat?: number | null;
     lng?: number | null;
@@ -305,7 +302,7 @@ export interface Event {
   danceStyles?: (number | Dance)[] | null;
   musicStyle?: ('slow' | 'mid' | 'fast') | null;
   liveMusic?: boolean | null;
-  festival?: boolean | null;
+  category?: ('festival' | 'workshop' | 'other') | null;
   beginner?: boolean | null;
   location?: {
     name?: string | null;
@@ -314,9 +311,6 @@ export interface Event {
     postcode?: string | null;
     city?: string | null;
     district?: string | null;
-    /**
-     * Composed from the fields above.
-     */
     address?: string | null;
     lat?: number | null;
     lng?: number | null;
@@ -570,7 +564,7 @@ export interface EventsSelect<T extends boolean = true> {
   danceStyles?: T;
   musicStyle?: T;
   liveMusic?: T;
-  festival?: T;
+  category?: T;
   beginner?: T;
   location?:
     | T

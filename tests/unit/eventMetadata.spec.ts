@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { clearForeignMetadata, prepareEvent } from '@/hooks/events/prepare'
-import { websiteOf } from '@/lib/website'
+import { publicLink, websiteOf } from '@/lib/website'
 
 describe('event metadata', () => {
   it('empties metadata of other event types only', () => {
     const music = { musicStyle: null, liveMusic: false }
-    expect(clearForeignMetadata('social')).toEqual({ danceStyles: [], festival: false, beginner: false })
-    expect(clearForeignMetadata('event')).toEqual({ ...music, beginner: false })
-    expect(clearForeignMetadata('class')).toEqual({ ...music, festival: false })
+    expect(clearForeignMetadata('social')).toEqual({ category: null, danceStyles: [], beginner: false })
+    expect(clearForeignMetadata('event')).toEqual({ ...music, danceStyles: [], beginner: false })
+    expect(clearForeignMetadata('class')).toEqual({ ...music, category: null })
     expect(clearForeignMetadata(undefined)).toEqual({})
   })
 })
@@ -40,4 +40,12 @@ describe('organization website', () => {
     [[], null],
     [undefined, null],
   ])('%j -> %s', (links, expected) => expect(websiteOf(links)).toBe(expected))
+
+  it('only accepts web and mail links', () => {
+    expect(publicLink('mailto:a@b.example')).toBe('mailto:a@b.example')
+    expect(publicLink('www.a.example')).toBe('https://www.a.example/')
+    for (const bad of ['javascript:alert(1)', ' JaVaScRiPt:alert(1)', 'data:text/html,x', '', null]) {
+      expect(publicLink(bad)).toBeNull()
+    }
+  })
 })

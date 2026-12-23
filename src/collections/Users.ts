@@ -1,4 +1,11 @@
-import { canReadUser, hiddenForLowerRoles, isAdmin, isAdminField } from '@/access'
+import {
+  canReadUser,
+  hiddenForLowerRoles,
+  isAdmin,
+  isAdminField,
+  isAtLeastWriterUser,
+} from '@/access'
+import { adminOnlyApiKeys } from '@/hooks/users/adminOnlyApiKeys'
 import type { CollectionConfig } from 'payload'
 
 export const Users: CollectionConfig = {
@@ -39,6 +46,7 @@ export const Users: CollectionConfig = {
   },
 
   hooks: {
+    beforeChange: [adminOnlyApiKeys],
     afterChange: [
       async ({ doc, operation, req }) => {
         if (operation === 'create') {
@@ -63,6 +71,12 @@ export const Users: CollectionConfig = {
   fields: [
     // Email added by default
     // Add more fields as needed
+    {
+      // Payload's own field; restricted so only admins see the API key section.
+      name: 'apiKey',
+      type: 'text',
+      access: { create: isAdminField, read: () => false, update: isAdminField },
+    },
     {
       name: 'role',
       type: 'select',
@@ -93,9 +107,12 @@ export const Users: CollectionConfig = {
       label: { de: 'Organisationen', en: 'Organizations' },
       admin: {
         defaultColumns: ['name', 'kind'],
+        // Lower roles cannot query `members`, so the list would fail to load on
+        // their account page.
+        condition: (_data, _siblingData, { user }) => isAtLeastWriterUser(user),
         description: {
-          de: 'Organisationen, deren Beschreibung dieser Benutzer bearbeiten darf.',
-          en: 'Organizations whose description this user may edit.',
+          de: 'Organisationen, deren Beschreibung, Links und Standard-Ort dieser Benutzer bearbeiten darf.',
+          en: 'Organizations whose description, links and default location this user may edit.',
         },
       },
     },

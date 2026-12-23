@@ -5,9 +5,9 @@ import { formatAddress, hasAddressParts, type AddressParts } from '@/lib/locatio
  * Structured location used both by `events.location` and
  * `organizations.defaultLocation`. There is deliberately no venues collection.
  *
- * The address search fills the address parts and the (hidden) coordinates.
- * Parts stay editable so editors can fix e.g. a missing house number; the
- * one-line `address` is always derived from them on the server.
+ * Only the address search sets the address parts and coordinates. Their inputs
+ * are hidden and shown as one line (`AddressSummary`); the one-line `address`
+ * is always derived from the parts on the server.
  */
 
 const PART_KEYS = ['street', 'houseNumber', 'postcode', 'district', 'city'] as const
@@ -37,19 +37,14 @@ const partField = (
   labelDe: string,
   labelEn: string,
   width: string,
-  readOnly: boolean,
 ): Field => ({
   name,
   type: 'text',
   label: { de: labelDe, en: labelEn },
-  admin: { width, readOnly, hidden: readOnly },
+  admin: { width, readOnly: true, hidden: true },
 })
 
 type LocationGroupOptions = {
-  /** Make the address parts read-only so they can only be set by the search. */
-  readOnlyParts?: boolean
-  /** Keep the derived one-line address field out of the admin form. */
-  hideAddress?: boolean
   /** Omit the group heading when it sits under a section header already. */
   hideLabel?: boolean
 }
@@ -60,7 +55,7 @@ export const locationGroup = (
   labelEn: string,
   options: LocationGroupOptions = {},
 ): GroupField => {
-  const { readOnlyParts = false, hideAddress = false, hideLabel = false } = options
+  const { hideLabel = false } = options
 
   return {
     name,
@@ -90,32 +85,29 @@ export const locationGroup = (
         type: 'text',
         label: { de: 'Name des Ortes', en: 'Venue name' },
       },
-      ...(readOnlyParts
-        ? [
-            {
-              name: 'addressSummary',
-              type: 'ui' as const,
-              admin: {
-                components: {
-                  Field: '@/components/AddressSummary',
-                },
-              },
-            },
-          ]
-        : []),
+      {
+        // Shows the parts below, which only the address search can set.
+        name: 'addressSummary',
+        type: 'ui',
+        admin: {
+          components: {
+            Field: '@/components/AddressSummary',
+          },
+        },
+      },
       {
         type: 'row',
         fields: [
-          partField('street', 'Straße', 'Street', '70%', readOnlyParts),
-          partField('houseNumber', 'Hausnummer', 'House number', '30%', readOnlyParts),
+          partField('street', 'Straße', 'Street', '70%'),
+          partField('houseNumber', 'Hausnummer', 'House number', '30%'),
         ],
       },
       {
         type: 'row',
         fields: [
-          partField('postcode', 'PLZ', 'Postal code', '25%', readOnlyParts),
-          partField('city', 'Ort', 'City', '35%', readOnlyParts),
-          partField('district', 'Stadtteil', 'District', '40%', readOnlyParts),
+          partField('postcode', 'PLZ', 'Postal code', '25%'),
+          partField('city', 'Ort', 'City', '35%'),
+          partField('district', 'Stadtteil', 'District', '40%'),
         ],
       },
       {
@@ -124,11 +116,7 @@ export const locationGroup = (
         label: { de: 'Adresse', en: 'Address' },
         admin: {
           readOnly: true,
-          hidden: hideAddress,
-          description: {
-            de: 'Wird aus den Feldern oben zusammengesetzt.',
-            en: 'Composed from the fields above.',
-          },
+          hidden: true,
         },
         hooks: { beforeValidate: [deriveAddress] },
         validate: requireCoordinates,

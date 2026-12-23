@@ -34,9 +34,9 @@ import { default as default_75ca9e5e73b094c2e95becd27ec8de6e } from '@/component
 import { default as default_ffd263c9cd16d92bf77fca803dfd59ae } from '@/components/RedirectClassEventToCourses'
 import { default as default_d5acf459397d775be5b4c65a83ea1f06 } from '@/components/HideLocaleSwitcherForSchool'
 import { default as default_19815f51c233d7e58de945f2383c3c92 } from '@/components/BrandTitle'
-import { default as default_57bef3d5a12e360adfdcdceb33255fae } from '@/components/CoursesNavLink'
 import { default as default_42f9c6410627c65b43c3e555419209fc } from '@/components/WelcomeHeader'
 import { default as default_ee60b610dba6b77e2f9e07445caaa351 } from '@/components/CoursesDashboardCard'
+import { default as default_f275255ac50dc31fa237288b33673008 } from '@/components/MainNavLinks'
 import { default as default_8b7ff9827b2706030f2e85bffebc6f67 } from '@/views/Courses'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
@@ -78,9 +78,9 @@ export const importMap = {
   "@/components/RedirectClassEventToCourses#default": default_ffd263c9cd16d92bf77fca803dfd59ae,
   "@/components/HideLocaleSwitcherForSchool#default": default_d5acf459397d775be5b4c65a83ea1f06,
   "@/components/BrandTitle#default": default_19815f51c233d7e58de945f2383c3c92,
-  "@/components/CoursesNavLink#default": default_57bef3d5a12e360adfdcdceb33255fae,
   "@/components/WelcomeHeader#default": default_42f9c6410627c65b43c3e555419209fc,
   "@/components/CoursesDashboardCard#default": default_ee60b610dba6b77e2f9e07445caaa351,
+  "@/components/MainNavLinks#default": default_f275255ac50dc31fa237288b33673008,
   "@/views/Courses#default": default_8b7ff9827b2706030f2e85bffebc6f67,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }
