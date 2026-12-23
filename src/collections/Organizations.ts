@@ -2,6 +2,8 @@ import type { CollectionConfig, Field } from 'payload'
 import {
   isAtLeastWriter,
   isAtLeastWriterField,
+  isAtLeastWriterUser,
+  memberOrganizationIDs,
   publicRead,
   organizationUpdate,
 } from '@/access'
@@ -42,8 +44,17 @@ export const Organizations: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'name',
-    group: { de: 'Veranstaltungen', en: 'Events' },
     defaultColumns: ['name', 'kind', 'slug'],
+    // Keep the public read access (so other organizations remain selectable as
+    // collaborators), but only show editors the organizations they belong to
+    // in the Organizations list itself. Filter by IDs because `members` is not
+    // readable for school users and therefore cannot appear in their queries.
+    baseFilter: async ({ req }) => {
+      const user = req.user as { id?: number | string; role?: string } | null
+      if (!user?.id || isAtLeastWriterUser(user)) return null
+      const ids = await memberOrganizationIDs(req)
+      return { id: { in: ids } }
+    },
   },
   access: {
     read: publicRead,

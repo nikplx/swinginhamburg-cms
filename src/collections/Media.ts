@@ -14,7 +14,6 @@ export const Media: CollectionConfig = {
   },
   admin: {
     hidden: hiddenForLowerRoles,
-    group: { de: 'Inhalte', en: 'Content' },
     useAsTitle: 'alt',
   },
   fields: [

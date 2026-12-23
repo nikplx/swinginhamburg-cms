@@ -16,7 +16,6 @@ export const Users: CollectionConfig = {
   admin: {
     hidden: hiddenForLowerRoles,
     useAsTitle: 'email',
-    group: { de: 'Verwaltung', en: 'Administration' },
   },
   auth: {
     useAPIKey: true,

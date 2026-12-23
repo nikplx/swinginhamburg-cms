@@ -19,6 +19,7 @@ import { About } from './globals/about'
 import { Swing } from './globals/swing'
 import { SchoolsGlobal } from './globals/schools'
 import { occurrencesEndpoint } from './endpoints/occurrences'
+import { coursesEndpoint } from './endpoints/courses'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -32,6 +33,14 @@ export default buildConfig({
       // School-role editors use explicit DE/EN fields and do not need the
       // document locale switcher.
       header: ['@/components/HideLocaleSwitcherForSchool'],
+      afterNavLinks: ['@/components/CoursesNavLink'],
+      views: {
+        courses: {
+          Component: '@/views/Courses',
+          path: '/courses',
+          exact: true,
+        },
+      },
     },
     importMap: {
       baseDir: path.resolve(dirname),
@@ -76,6 +85,7 @@ export default buildConfig({
   },
   endpoints: [
     occurrencesEndpoint,
+    coursesEndpoint,
     {
       path: '/health',
       method: 'get',

@@ -12,7 +12,6 @@ export const SchoolsGlobal: GlobalConfig = {
   },
   admin: {
     hidden: hiddenForLowerRoles,
-    group: { de: 'Seiteninhalte', en: 'Page content' },
   },
   fields: [
     {

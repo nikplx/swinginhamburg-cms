@@ -22,7 +22,6 @@ export const Dances: CollectionConfig = {
   admin: {
     hidden: hiddenForLowerRoles,
     useAsTitle: 'name',
-    group: { de: 'Veranstaltungen', en: 'Events' },
     defaultColumns: ['name', 'shortName', 'slug'],
   },
   labels: {

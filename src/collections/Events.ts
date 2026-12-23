@@ -34,6 +34,22 @@ const descriptionField = (name: 'de' | 'en', label: string): Field => ({
       Description: '@/components/CharacterLimitDescription',
     },
   },
+  // Courses only have one optional shared note, which the Courses view copies
+  // into both languages. Regular events still require both descriptions.
+  validate: (
+    value: unknown,
+    { data }: { data?: Record<string, unknown> },
+  ) => {
+    const text = typeof value === 'string' ? value : ''
+    if (text.length > DESCRIPTION_MAX_LENGTH) {
+      return 'Maximal 2000 Zeichen / Maximum 2000 characters'
+    }
+    if (data?.type === 'class') return true
+    if (!text.trim()) {
+      return 'Dieses Feld ist erforderlich. / This field is required.'
+    }
+    return true
+  },
 })
 
 const timeField = (name: string, labelDe: string, labelEn: string): Field => ({
@@ -78,8 +94,15 @@ export const Events: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'title',
-    group: { de: 'Veranstaltungen', en: 'Events' },
     defaultColumns: ['title', 'type', 'firstDate', '_status'],
+    // Courses are stored as `type: class` events but managed in the dedicated
+    // Courses view, so keep them out of the Events list and internal links.
+    baseFilter: () => ({ type: { not_equals: 'class' } }),
+    components: {
+      edit: {
+        beforeDocumentControls: ['@/components/RedirectClassEventToCourses'],
+      },
+    },
   },
   access: {
     read: eventRead,
@@ -123,6 +146,21 @@ export const Events: CollectionConfig = {
             { value: 'event', label: { de: 'Event', en: 'Event' } },
             { value: 'class', label: { de: 'Kurs', en: 'Class' } },
           ],
+          admin: {
+            components: {
+              // Hide the course option from this collection; courses are
+              // managed in the dedicated Courses view.
+              Field: '@/components/EventTypeField',
+            },
+          },
+          validate: (
+            value: unknown,
+            { req }: { req: { context?: Record<string, unknown> } },
+          ) => {
+            if (value === 'social' || value === 'event') return true
+            if (value === 'class' && req?.context?.allowCourseType === true) return true
+            return 'Ungültige Auswahl / Invalid selection'
+          },
         },
         {
           name: 'description',
