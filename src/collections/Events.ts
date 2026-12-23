@@ -237,7 +237,7 @@ export const Events: CollectionConfig = {
           label: { de: 'Musikstil', en: 'Music style' },
           options: [
             { value: 'slow', label: { de: 'Langsam', en: 'Slow' } },
-            { value: 'mid', label: { de: 'Mittleres Tempo', en: 'Middle Tempo' } },
+            { value: 'mid', label: { de: 'Mittel', en: 'Medium' } },
             { value: 'fast', label: { de: 'Schnell', en: 'Fast' } },
           ],
           admin: {
@@ -287,11 +287,7 @@ export const Events: CollectionConfig = {
           type: 'ui',
           admin: { components: { Field: '@/components/OrganizerLocationDefault' } },
         },
-        locationGroup('location', 'Ort', 'Location', {
-          readOnlyParts: true,
-          hideAddress: true,
-          hideLabel: true,
-        }),
+        locationGroup('location', 'Ort', 'Location', { hideLabel: true }),
       ],
     },
     {

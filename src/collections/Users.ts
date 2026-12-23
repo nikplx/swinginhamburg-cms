@@ -94,8 +94,8 @@ export const Users: CollectionConfig = {
       admin: {
         defaultColumns: ['name', 'kind'],
         description: {
-          de: 'Organisationen, deren Beschreibung dieser Benutzer bearbeiten darf.',
-          en: 'Organizations whose description this user may edit.',
+          de: 'Organisationen, deren Beschreibung, Links und Standard-Ort dieser Benutzer bearbeiten darf.',
+          en: 'Organizations whose description, links and default location this user may edit.',
         },
       },
     },

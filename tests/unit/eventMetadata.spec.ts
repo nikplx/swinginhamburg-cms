@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { clearForeignMetadata, prepareEvent } from '@/hooks/events/prepare'
-import { websiteOf } from '@/lib/website'
+import { publicLink, websiteOf } from '@/lib/website'
 
 describe('event metadata', () => {
   it('empties metadata of other event types only', () => {
@@ -40,4 +40,12 @@ describe('organization website', () => {
     [[], null],
     [undefined, null],
   ])('%j -> %s', (links, expected) => expect(websiteOf(links)).toBe(expected))
+
+  it('only accepts web and mail links', () => {
+    expect(publicLink('mailto:a@b.example')).toBe('mailto:a@b.example')
+    expect(publicLink('www.a.example')).toBe('https://www.a.example/')
+    for (const bad of ['javascript:alert(1)', ' JaVaScRiPt:alert(1)', 'data:text/html,x', '', null]) {
+      expect(publicLink(bad)).toBeNull()
+    }
+  })
 })

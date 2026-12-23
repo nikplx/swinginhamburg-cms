@@ -9,6 +9,7 @@ import {
 } from '@/access'
 import { locationGroup } from '@/fields/location'
 import { invalidateOccurrencesCache } from '@/lib/occurrences/cache'
+import { publicLink } from '@/lib/website'
 
 /** Plain-text organization description, edited in both languages in one place. */
 const DESCRIPTION_MAX_LENGTH = 2000
@@ -117,9 +118,9 @@ export const Organizations: CollectionConfig = {
           en: 'Please fill in both languages. Maximum 2000 characters per language.',
         },
       },
-      // No field-level restriction: the only users who can reach an update are
-      // writers/admin and linked members (see `organizationUpdate`), and the
-      // description is intentionally the one field members may change.
+      // Members may change the description, links and default location. These
+      // have no field-level restriction, because only writers/admins and linked
+      // members can reach an update at all (see `organizationUpdate`).
       fields: [
         descriptionField('de', 'Deutsch'),
         descriptionField('en', 'English'),
@@ -138,8 +139,8 @@ export const Organizations: CollectionConfig = {
       },
       admin: {
         description: {
-          de: 'Diese Benutzer dürfen die Beschreibung der Organisation bearbeiten. Die Zuordnung ist optional und wird von Redakteuren gepflegt.',
-          en: 'These users may edit the organization description. Linking is optional and managed by writers.',
+          de: 'Diese Benutzer dürfen Beschreibung, Links und Standard-Ort der Organisation bearbeiten. Die Zuordnung ist optional und wird von Redakteuren gepflegt.',
+          en: 'These users may edit the description, links and default location of the organization. Linking is optional and managed by writers.',
         },
       },
     },
@@ -153,7 +154,6 @@ export const Organizations: CollectionConfig = {
           en: 'The first link is shown as the website next to classes.',
         },
       },
-      access: { update: isAtLeastWriterField },
       labels: {
         singular: { de: 'Link', en: 'Link' },
         plural: { de: 'Links', en: 'Links' },
@@ -175,14 +175,15 @@ export const Organizations: CollectionConfig = {
               required: true,
               label: { de: 'URL', en: 'URL' },
               admin: { width: '60%' },
+              hooks: { beforeValidate: [({ value }) => publicLink(value) ?? value] },
+              validate: (value: unknown) =>
+                publicLink(value) !== null ||
+                'Bitte eine gültige Webadresse eingeben. / Please enter a valid web address.',
             },
           ],
         },
       ],
     },
-    {
-      ...locationGroup('defaultLocation', 'Standard-Ort', 'Default location'),
-      access: { update: isAtLeastWriterField },
-    },
+    locationGroup('defaultLocation', 'Standard-Ort', 'Default location'),
   ],
 }

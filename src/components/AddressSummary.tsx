@@ -11,7 +11,7 @@ type Props = {
 }
 
 /**
- * Compact, read-only summary of the structured address parts for events.
+ * Compact, read-only summary of the structured address parts.
  * The parts themselves stay in the form state (hidden) so the address search
  * can still write them, but editors see one tidy line instead of five inputs.
  */
