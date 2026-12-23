@@ -63,18 +63,21 @@
   }
 }
 
-// Custom "Kurse / Courses" link in the admin navigation.
-.courses-nav-group {
+// Organizations, events and courses come first in the admin navigation (see
+// MainNavLinks), so hide Payload's own entries for the first two.
+.main-nav-links {
+  display: flex;
+  flex-direction: column;
   padding: 0;
 }
 
-.courses-nav-group__links {
-  display: flex;
-  flex-direction: column;
+.main-nav-links__active {
+  color: var(--theme-text);
 }
 
-.courses-nav-link--active {
-  color: var(--theme-text);
+#nav-organizations,
+#nav-events {
+  display: none;
 }
 
 // "Kurse / Courses" card above the default dashboard cards.

@@ -34,7 +34,7 @@ export default buildConfig({
       // School-role editors use explicit DE/EN fields and do not need the
       // document locale switcher.
       header: ['@/components/HideLocaleSwitcherForSchool'],
-      afterNavLinks: ['@/components/CoursesNavLink'],
+      beforeNavLinks: ['@/components/MainNavLinks'],
       beforeDashboard: ['@/components/WelcomeHeader', '@/components/CoursesDashboardCard'],
       graphics: { Logo: '@/components/BrandTitle' },
       views: {
