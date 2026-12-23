@@ -17,6 +17,10 @@ export const CLASS_LIKE_TYPES: readonly EventType[] = ['class']
 export const MUSIC_STYLES = ['slow', 'mid', 'fast'] as const
 export type MusicStyle = (typeof MUSIC_STYLES)[number]
 
+/** What kind of event an `event` is. */
+export const EVENT_CATEGORIES = ['festival', 'workshop', 'other'] as const
+export type EventCategory = (typeof EVENT_CATEGORIES)[number]
+
 /**
  * Upper bounds for schedule numbers. Enforced on the fields, in
  * `scheduleProblems` and (as a clamp) in the expansion itself, because drafts
@@ -134,14 +138,14 @@ export interface PublicEventSummary {
   musicStyle: MusicStyle | null
   /** Socials only, otherwise false. */
   liveMusic: boolean
-  /** Events only, otherwise false. */
-  festival: boolean
+  /** Events only, otherwise null. */
+  category: EventCategory | null
   /** Classes only, otherwise false. */
   beginner: boolean
   /** Plain-text description in the requested locale ('' if empty). */
   description: string
   organizers: { id: number | string; name?: string; slug?: string; website?: null | string }[]
-  /** Always empty for socials. */
+  /** Classes only, otherwise empty. */
   danceStyles: {
     id: number | string
     name?: string

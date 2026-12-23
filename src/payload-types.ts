@@ -305,7 +305,7 @@ export interface Event {
   danceStyles?: (number | Dance)[] | null;
   musicStyle?: ('slow' | 'mid' | 'fast') | null;
   liveMusic?: boolean | null;
-  festival?: boolean | null;
+  category?: ('festival' | 'workshop' | 'other') | null;
   beginner?: boolean | null;
   location?: {
     name?: string | null;
@@ -570,7 +570,7 @@ export interface EventsSelect<T extends boolean = true> {
   danceStyles?: T;
   musicStyle?: T;
   liveMusic?: T;
-  festival?: T;
+  category?: T;
   beginner?: T;
   location?:
     | T

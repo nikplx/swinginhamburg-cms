@@ -117,13 +117,11 @@ export const occurrencesEndpoint: Endpoint = {
       and.push({ organizers: { in: [organizationId] } })
     }
     if (danceStyleId !== undefined) {
-      // Events without any dance style are still relevant: the frontend groups
-      // them as "alle Stile / nicht angegeben". Socials never have one.
+      // Only classes have dance styles; everything else is still relevant.
       and.push({
         or: [
           { danceStyles: { in: [danceStyleId] } },
-          { danceStyles: { exists: false } },
-          { type: { equals: 'social' } },
+          { type: { not_equals: 'class' } },
         ],
       })
     }
@@ -156,7 +154,7 @@ export const occurrencesEndpoint: Endpoint = {
         type: event.type as EventType,
         musicStyle: (event.type === 'social' && event.musicStyle) || null,
         liveMusic: event.type === 'social' && Boolean(event.liveMusic),
-        festival: event.type === 'event' && Boolean(event.festival),
+        category: event.type === 'event' ? (event.category ?? 'other') : null,
         beginner: event.type === 'class' && Boolean(event.beginner),
         description:
           locale === 'en'
@@ -172,7 +170,7 @@ export const occurrencesEndpoint: Endpoint = {
               }
             : { id: organizer },
         ),
-        danceStyles: (event.type === 'social' ? [] : (event.danceStyles ?? [])).map((style) =>
+        danceStyles: (event.type === 'class' ? (event.danceStyles ?? []) : []).map((style) =>
           typeof style === 'object' && style !== null
             ? {
                 id: style.id,

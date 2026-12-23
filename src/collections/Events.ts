@@ -216,7 +216,7 @@ export const Events: CollectionConfig = {
           relationTo: 'dances',
           hasMany: true,
           label: { de: 'Tanzstil', en: 'Dance style' },
-          admin: { condition: (data) => data?.type !== 'social' },
+          admin: { condition: (data) => data?.type === 'class' },
           // The required-ness depends on the sibling `type`. Payload's `required`
           // cannot express that reliably with conditional fields, so validate here.
           validate: (value: unknown, { siblingData }: { siblingData?: Record<string, unknown> }) => {
@@ -237,7 +237,7 @@ export const Events: CollectionConfig = {
           label: { de: 'Musikstil', en: 'Music style' },
           options: [
             { value: 'slow', label: { de: 'Langsam', en: 'Slow' } },
-            { value: 'mid', label: { de: 'Mittel', en: 'Mid' } },
+            { value: 'mid', label: { de: 'Mittleres Tempo', en: 'Middle Tempo' } },
             { value: 'fast', label: { de: 'Schnell', en: 'Fast' } },
           ],
           admin: {
@@ -253,11 +253,19 @@ export const Events: CollectionConfig = {
           admin: { condition: (data) => data?.type === 'social' },
         },
         {
-          name: 'festival',
-          type: 'checkbox',
-          defaultValue: false,
-          label: { de: 'Festival?', en: 'Festival?' },
-          admin: { condition: (data) => data?.type === 'event' },
+          name: 'category',
+          type: 'select',
+          defaultValue: 'other',
+          label: { de: 'Kategorie', en: 'Category' },
+          options: [
+            { value: 'festival', label: { de: 'Festival', en: 'Festival' } },
+            { value: 'workshop', label: { de: 'Workshop', en: 'Workshop' } },
+            { value: 'other', label: { de: 'Sonstiges', en: 'Other' } },
+          ],
+          admin: {
+            condition: (data) => data?.type === 'event',
+            isClearable: false,
+          },
         },
         {
           // Edited in the Courses view.

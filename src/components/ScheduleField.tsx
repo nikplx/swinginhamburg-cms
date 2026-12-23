@@ -134,6 +134,12 @@ const END_MODE_OPTIONS: LocalizedOption[] = [
   { label: { de: 'Nach Anzahl', en: 'After count' }, value: 'count' },
 ]
 
+/**
+ * Block fields that are Payload arrays with rows. Other array values, such as
+ * the multi-select `weekdays`, are a single form field.
+ */
+const ROW_ARRAYS = new Set(['dates', 'skipDates'])
+
 const pad2 = (value: number) => String(value).padStart(2, '0')
 
 const dateToInput = (date: Date): string =>
@@ -443,7 +449,7 @@ export const ScheduleField: React.FC<Props> = ({ path, readOnly }) => {
     }
 
     for (const [key, value] of Object.entries(values)) {
-      if (Array.isArray(value)) {
+      if (Array.isArray(value) && ROW_ARRAYS.has(key)) {
         writeArray(`${rowPath}.${key}`, value)
       } else {
         dispatchFields({ type: 'UPDATE', path: `${rowPath}.${key}`, value })

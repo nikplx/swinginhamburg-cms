@@ -106,9 +106,9 @@ export const enforceEventOrganizerScope: CollectionBeforeValidateHook = async ({
 export const clearForeignMetadata = (type: EventType | undefined) => {
   if (!type) return {}
   return {
-    ...(type === 'social' ? { danceStyles: [] } : { musicStyle: null, liveMusic: false }),
-    ...(type === 'event' ? {} : { festival: false }),
-    ...(type === 'class' ? {} : { beginner: false }),
+    ...(type === 'social' ? {} : { musicStyle: null, liveMusic: false }),
+    ...(type === 'event' ? {} : { category: null }),
+    ...(type === 'class' ? {} : { danceStyles: [], beginner: false }),
   }
 }
 

@@ -9,7 +9,7 @@ import './MusicStyleField.scss'
 
 const LABELS: Record<MusicStyle, { de: string; en: string }> = {
   slow: { de: 'Langsam', en: 'Slow' },
-  mid: { de: 'Mittel', en: 'Mid' },
+  mid: { de: 'Mittleres Tempo', en: 'Middle Tempo' },
   fast: { de: 'Schnell', en: 'Fast' },
 }
 

@@ -5,9 +5,9 @@ import { websiteOf } from '@/lib/website'
 describe('event metadata', () => {
   it('empties metadata of other event types only', () => {
     const music = { musicStyle: null, liveMusic: false }
-    expect(clearForeignMetadata('social')).toEqual({ danceStyles: [], festival: false, beginner: false })
-    expect(clearForeignMetadata('event')).toEqual({ ...music, beginner: false })
-    expect(clearForeignMetadata('class')).toEqual({ ...music, festival: false })
+    expect(clearForeignMetadata('social')).toEqual({ category: null, danceStyles: [], beginner: false })
+    expect(clearForeignMetadata('event')).toEqual({ ...music, danceStyles: [], beginner: false })
+    expect(clearForeignMetadata('class')).toEqual({ ...music, category: null })
     expect(clearForeignMetadata(undefined)).toEqual({})
   })
 })
