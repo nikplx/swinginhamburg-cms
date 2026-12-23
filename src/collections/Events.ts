@@ -95,7 +95,7 @@ export const Events: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['organizers', 'title', 'type', 'firstDate', '_status'],
+    defaultColumns: ['title', 'type', 'organizers', 'firstDate', '_status'],
     // Courses are stored as `type: class` events but managed in the dedicated
     // Courses view, so keep them out of the Events list and internal links.
     baseFilter: () => ({ type: { not_equals: 'class' } }),
