@@ -352,9 +352,14 @@ export const ScheduleField: React.FC<Props> = ({ path, readOnly }) => {
     const stored = reduced?.[path]
     const first = Array.isArray(stored) ? stored[0] : stored
     if (!first || typeof first !== 'object') return undefined
-    return typeof (first as { blockType?: unknown }).blockType === 'string'
-      ? (first as ScheduleBlock)
-      : undefined
+    if (typeof (first as { blockType?: unknown }).blockType !== 'string') return undefined
+
+    // Payload's form state holds the row count (0) for an array without rows.
+    const block: Record<string, unknown> = { ...first }
+    for (const key of ROW_ARRAYS) {
+      if (key in block && !Array.isArray(block[key])) block[key] = []
+    }
+    return block as unknown as ScheduleBlock
   }, [formFields, path])
 
   const fallbackBlock = useMemo<ScheduleBlock>(
