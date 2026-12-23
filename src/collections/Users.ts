@@ -1,4 +1,10 @@
-import { canReadUser, hiddenForLowerRoles, isAdmin, isAdminField } from '@/access'
+import {
+  canReadUser,
+  hiddenForLowerRoles,
+  isAdmin,
+  isAdminField,
+  isAtLeastWriterUser,
+} from '@/access'
 import { adminOnlyApiKeys } from '@/hooks/users/adminOnlyApiKeys'
 import type { CollectionConfig } from 'payload'
 
@@ -101,6 +107,9 @@ export const Users: CollectionConfig = {
       label: { de: 'Organisationen', en: 'Organizations' },
       admin: {
         defaultColumns: ['name', 'kind'],
+        // Lower roles cannot query `members`, so the list would fail to load on
+        // their account page.
+        condition: (_data, _siblingData, { user }) => isAtLeastWriterUser(user),
         description: {
           de: 'Organisationen, deren Beschreibung, Links und Standard-Ort dieser Benutzer bearbeiten darf.',
           en: 'Organizations whose description, links and default location this user may edit.',
