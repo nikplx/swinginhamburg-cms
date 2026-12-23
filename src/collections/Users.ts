@@ -1,4 +1,5 @@
 import { canReadUser, hiddenForLowerRoles, isAdmin, isAdminField } from '@/access'
+import { adminOnlyApiKeys } from '@/hooks/users/adminOnlyApiKeys'
 import type { CollectionConfig } from 'payload'
 
 export const Users: CollectionConfig = {
@@ -39,6 +40,7 @@ export const Users: CollectionConfig = {
   },
 
   hooks: {
+    beforeChange: [adminOnlyApiKeys],
     afterChange: [
       async ({ doc, operation, req }) => {
         if (operation === 'create') {
@@ -63,6 +65,12 @@ export const Users: CollectionConfig = {
   fields: [
     // Email added by default
     // Add more fields as needed
+    {
+      // Payload's own field; restricted so only admins see the API key section.
+      name: 'apiKey',
+      type: 'text',
+      access: { create: isAdminField, read: () => false, update: isAdminField },
+    },
     {
       name: 'role',
       type: 'select',

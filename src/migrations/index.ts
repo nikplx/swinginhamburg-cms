@@ -15,6 +15,7 @@ import * as migration_20261223_110603_drop_event_level from './20261223_110603_d
 import * as migration_20261223_111348_music_style_default from './20261223_111348_music_style_default';
 import * as migration_20261223_130106_event_category from './20261223_130106_event_category';
 import * as migration_20261223_130108_drop_event_festival from './20261223_130108_drop_event_festival';
+import * as migration_20261223_140000_revoke_non_admin_api_keys from './20261223_140000_revoke_non_admin_api_keys';
 
 export const migrations = [
   {
@@ -100,6 +101,11 @@ export const migrations = [
   {
     up: migration_20261223_130108_drop_event_festival.up,
     down: migration_20261223_130108_drop_event_festival.down,
-    name: '20261223_130108_drop_event_festival'
+    name: '20261223_130108_drop_event_festival',
+  },
+  {
+    up: migration_20261223_140000_revoke_non_admin_api_keys.up,
+    down: migration_20261223_140000_revoke_non_admin_api_keys.down,
+    name: '20261223_140000_revoke_non_admin_api_keys'
   },
 ];

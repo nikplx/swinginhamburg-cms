@@ -20,6 +20,7 @@ import { Swing } from './globals/swing'
 import { SchoolsGlobal } from './globals/schools'
 import { occurrencesEndpoint } from './endpoints/occurrences'
 import { coursesEndpoint } from './endpoints/courses'
+import { adminOnlyApiTab } from './plugins/adminOnlyApiTab'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -73,6 +74,9 @@ export default buildConfig({
     ],
     defaultLocale: 'de',
   },
+  // Sessions only work through the browser cookie, which is bound to this site
+  // (CSRF check). Scripts need an API key, and only admins can have one.
+  auth: { jwtOrder: ['cookie'] },
   globals: [Index,About,Swing,SchoolsGlobal],
   serverURL: process.env.DOMAIN || 'http://localhost:3000',
   collections: [Users, Media, Dances, Events, Organizations],
@@ -113,5 +117,5 @@ export default buildConfig({
     prodMigrations: migrations,
   }),
   sharp,
-  plugins: [],
+  plugins: [adminOnlyApiTab],
 })
