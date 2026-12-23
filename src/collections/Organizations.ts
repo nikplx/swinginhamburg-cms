@@ -1,14 +1,31 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Field } from 'payload'
 import {
   isAtLeastWriter,
   isAtLeastWriterField,
+  isAtLeastWriterUser,
+  memberOrganizationIDs,
   publicRead,
   organizationUpdate,
 } from '@/access'
 import { locationGroup } from '@/fields/location'
-import { simpleRichTextEditor } from '@/fields/editors'
 import { invalidateOccurrencesCache } from '@/lib/occurrences/cache'
-import { richTextHtml } from '@/fields/richTextHtml'
+
+/** Plain-text organization description, edited in both languages in one place. */
+const DESCRIPTION_MAX_LENGTH = 2000
+
+const descriptionField = (name: 'de' | 'en', label: string): Field => ({
+  name,
+  type: 'textarea',
+  required: true,
+  maxLength: DESCRIPTION_MAX_LENGTH,
+  label,
+  admin: {
+    rows: 6,
+    components: {
+      Description: '@/components/CharacterLimitDescription',
+    },
+  },
+})
 
 /**
  * Organizers of events: dance schools, associations/collectives, solo DJs.
@@ -27,8 +44,17 @@ export const Organizations: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'name',
-    group: { de: 'Veranstaltungen', en: 'Events' },
     defaultColumns: ['name', 'kind', 'slug'],
+    // Keep the public read access (so other organizations remain selectable as
+    // collaborators), but only show editors the organizations they belong to
+    // in the Organizations list itself. Filter by IDs because `members` is not
+    // readable for school users and therefore cannot appear in their queries.
+    baseFilter: async ({ req }) => {
+      const user = req.user as { id?: number | string; role?: string } | null
+      if (!user?.id || isAtLeastWriterUser(user)) return null
+      const ids = await memberOrganizationIDs(req)
+      return { id: { in: ids } }
+    },
   },
   access: {
     read: publicRead,
@@ -83,15 +109,22 @@ export const Organizations: CollectionConfig = {
     },
     {
       name: 'description',
-      type: 'richText',
-      localized: true,
+      type: 'group',
       label: { de: 'Beschreibung', en: 'Description' },
-      editor: simpleRichTextEditor,
+      admin: {
+        description: {
+          de: 'Bitte beide Sprachen ausfüllen. Maximal 2000 Zeichen pro Sprache.',
+          en: 'Please fill in both languages. Maximum 2000 characters per language.',
+        },
+      },
       // No field-level restriction: the only users who can reach an update are
       // writers/admin and linked members (see `organizationUpdate`), and the
       // description is intentionally the one field members may change.
+      fields: [
+        descriptionField('de', 'Deutsch'),
+        descriptionField('en', 'English'),
+      ],
     },
-    richTextHtml('description'),
     {
       name: 'members',
       type: 'relationship',
@@ -114,6 +147,12 @@ export const Organizations: CollectionConfig = {
       name: 'links',
       type: 'array',
       label: { de: 'Links', en: 'Links' },
+      admin: {
+        description: {
+          de: 'Der erste Link wird als Website bei den Kursen angezeigt.',
+          en: 'The first link is shown as the website next to classes.',
+        },
+      },
       access: { update: isAtLeastWriterField },
       labels: {
         singular: { de: 'Link', en: 'Link' },

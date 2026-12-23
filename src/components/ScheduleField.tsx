@@ -4,8 +4,10 @@ import React, { useMemo, useState } from 'react'
 import {
   Banner,
   Button,
+  ChevronIcon,
   Collapsible,
   DatePicker,
+  EditIcon,
   FieldDescription,
   FieldLabel,
   Pill,
@@ -18,12 +20,14 @@ import {
   useForm,
   useFormFields,
 } from '@payloadcms/ui'
+import { RefreshIcon } from '@payloadcms/ui/icons/Refresh'
+import { TrashIcon } from '@payloadcms/ui/icons/Trash'
+import { XIcon } from '@payloadcms/ui/icons/X'
 import { reduceFieldsToValues } from 'payload/shared'
 import { useAdminLocale, useAdminText } from './useAdminText'
 import './ScheduleField.scss'
 
 import { expand } from '@/lib/occurrences/expand'
-import { datesBetween } from '@/lib/occurrences/schedule'
 import { keysLostByPruning } from '@/lib/occurrences/prune'
 import { addLocalDays, todayLocal, toLocalDateValue } from '@/lib/occurrences/time'
 import {
@@ -38,6 +42,39 @@ import {
   type ScheduleBlock,
   type WeekdayCode,
 } from '@/lib/occurrences'
+
+/** Payload has no clock icon; drawn to match its 20px stroke icons. */
+const ClockIcon: React.FC = () => (
+  <svg className="icon icon--clock" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+    <path
+      className="stroke"
+      d="M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12ZM10 7V10L12 11.5"
+      strokeLinecap="square"
+    />
+  </svg>
+)
+
+/**
+ * Occurrence action. The text label is visually hidden when the preview is
+ * narrow, so it stays the accessible name of the icon-only button.
+ */
+const PreviewAction: React.FC<{
+  disabled?: boolean
+  icon: React.ReactNode
+  label: string
+  onClick: () => void
+}> = ({ disabled, icon, label, onClick }) => (
+  <button
+    type="button"
+    className="schedule-preview__action schedule-preview__action--icon"
+    disabled={disabled}
+    title={label}
+    onClick={onClick}
+  >
+    {icon}
+    <span className="schedule-preview__action-label">{label}</span>
+  </button>
+)
 
 type Props = {
   path: string
@@ -287,7 +324,7 @@ export const ScheduleField: React.FC<Props> = ({ path, readOnly }) => {
   const { value: exceptionValue, setValue: setExceptions } = useField<ExceptionsMap>({
     path: 'exceptions',
   })
-  const { dispatchFields } = useForm()
+  const { dispatchFields, setModified } = useForm()
   const formFields = useFormFields(([fields]) => fields)
   const { data: documentData } = useDocumentInfo()
 
@@ -335,16 +372,16 @@ export const ScheduleField: React.FC<Props> = ({ path, readOnly }) => {
   const [draftNote, setDraftNote] = useState('')
   const [draftStart, setDraftStart] = useState('')
   const [draftEnd, setDraftEnd] = useState('')
-  const [pauseFrom, setPauseFrom] = useState('')
-  const [pauseTo, setPauseTo] = useState('')
 
   const today = todayLocal()
+  const currentMonth = today.slice(0, 7)
+  const viewMonth = monthJump || currentMonth
   const lostKeys = useMemo(
     () => keysLostByPruning([block], exceptions, today),
     [block, exceptions, today],
   )
 
-  const previewFrom = monthJump ? `${monthJump}-01` : today
+  const previewFrom = viewMonth === currentMonth ? today : `${viewMonth}-01`
   const previewTo = addLocalDays(previewFrom, 366)
 
   const occurrences = useMemo(() => {
@@ -356,6 +393,33 @@ export const ScheduleField: React.FC<Props> = ({ path, readOnly }) => {
   }, [block, exceptions, previewFrom, previewTo])
 
   const visible = occurrences.slice(0, limit)
+
+  const removeFieldTree = (fieldPath: string) => {
+    dispatchFields({ type: 'REMOVE', path: fieldPath })
+    for (const key of Object.keys(formFields ?? {})) {
+      if (key.startsWith(`${fieldPath}.`)) {
+        dispatchFields({ type: 'REMOVE', path: key })
+      }
+    }
+  }
+
+  // Nested arrays (dates, skipDates) are stored as flattened leaf fields in
+  // Payload's form state. Updating the parent path with a new array value gets
+  // ignored because the existing leaves win when the state is reduced to
+  // values, so write/remove the leaves themselves instead.
+  const writeArray = (fieldPath: string, entries: unknown[]) => {
+    removeFieldTree(fieldPath)
+    entries.forEach((entry, index) => {
+      if (!entry || typeof entry !== 'object') return
+      for (const [key, value] of Object.entries(entry)) {
+        dispatchFields({
+          type: 'UPDATE',
+          path: `${fieldPath}.${index}.${key}`,
+          value,
+        })
+      }
+    })
+  }
 
   const write = (next: ScheduleBlock) => {
     if (readOnly) return
@@ -375,12 +439,21 @@ export const ScheduleField: React.FC<Props> = ({ path, readOnly }) => {
     // switched block does not submit stale fields.
     for (const key of Object.keys(block)) {
       if (key === 'id' || key === 'blockType' || key in values) continue
-      dispatchFields({ type: 'REMOVE', path: `${rowPath}.${key}` })
+      removeFieldTree(`${rowPath}.${key}`)
     }
 
     for (const [key, value] of Object.entries(values)) {
-      dispatchFields({ type: 'UPDATE', path: `${rowPath}.${key}`, value })
+      if (Array.isArray(value)) {
+        writeArray(`${rowPath}.${key}`, value)
+      } else {
+        dispatchFields({ type: 'UPDATE', path: `${rowPath}.${key}`, value })
+      }
     }
+
+    // `dispatchFields` only updates form state; unlike `useField`, it does not
+    // flag the document as modified, which would leave the save buttons
+    // disabled when the schedule is the only thing that changed.
+    setModified(true)
   }
 
   const patch = (changes: Partial<ScheduleBlock>) =>
@@ -436,14 +509,18 @@ export const ScheduleField: React.FC<Props> = ({ path, readOnly }) => {
     }
   }
 
-  const applyPause = () => {
-    if (!pauseFrom || !pauseTo || pauseTo < pauseFrom) return
-    const dates = datesBetween([block], pauseFrom, pauseTo)
-    const next: ExceptionsMap = { ...exceptions }
-    for (const date of dates) {
-      next[date] = { ...(next[date] ?? {}), cancelled: true }
-    }
-    setExceptions(next)
+  const shiftMonth = (delta: number) => {
+    const [year, month] = viewMonth.split('-').map(Number)
+    const next = new Date(year, month - 1 + delta, 1)
+    setMonthJump(`${next.getFullYear()}-${pad2(next.getMonth() + 1)}`)
+    setLimit(8)
+  }
+
+  const formatMonth = (value: string) => {
+    const [year, month] = value.split('-').map(Number)
+    return new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric' }).format(
+      new Date(year, month - 1, 1),
+    )
   }
 
   const toggleWeekday = (code: WeekdayCode) => {
@@ -545,14 +622,16 @@ export const ScheduleField: React.FC<Props> = ({ path, readOnly }) => {
                   patch({ dates: next } as any)
                 }}
               />
-              <Button
-                buttonStyle="subtle"
+              <button
+                type="button"
+                className="schedule-field__remove-button"
+                aria-label={t('Entfernen', 'Remove')}
+                title={t('Entfernen', 'Remove')}
                 disabled={readOnly}
-                size="small"
                 onClick={() => patch({ dates: dates.filter((_, i) => i !== index) } as any)}
               >
-                {t('Entfernen', 'Remove')}
-              </Button>
+                <TrashIcon />
+              </button>
             </div>
           ))}
           <div>
@@ -634,18 +713,20 @@ export const ScheduleField: React.FC<Props> = ({ path, readOnly }) => {
                       patch({ skipDates: next } as any)
                     }}
                   />
-                  <Button
-                    buttonStyle="subtle"
+                  <button
+                    type="button"
+                    className="schedule-field__remove-button"
+                    aria-label={t('Entfernen', 'Remove')}
+                    title={t('Entfernen', 'Remove')}
                     disabled={readOnly}
-                    size="small"
                     onClick={() =>
                       patch({
                         skipDates: (block.skipDates ?? []).filter((_, i) => i !== index),
                       } as any)
                     }
                   >
-                    {t('Entfernen', 'Remove')}
-                  </Button>
+                    <TrashIcon />
+                  </button>
                 </div>
               ))}
               <div>
@@ -858,29 +939,34 @@ export const ScheduleField: React.FC<Props> = ({ path, readOnly }) => {
         header={<strong>{t('Vorschau', 'Preview')}</strong>}
         initCollapsed={false}
       >
-        <div className="schedule-field__toolbar">
-          <DateControl
-            appearance="monthOnly"
-            label={t('Zu Monat springen', 'Jump to month')}
-            path={`${path}.preview.month`}
-            value={monthJump}
-            onChange={(month) => {
-              setMonthJump(month)
-              setLimit(8)
-            }}
-          />
-          {monthJump && (
-            <Button
-              buttonStyle="secondary"
-              size="small"
-              onClick={() => {
-                setMonthJump('')
-                setLimit(8)
-              }}
-            >
-              {t('Ab heute', 'From today')}
-            </Button>
+        <FieldDescription
+          description={t(
+            'Zeigt die Termine aus dem Zeitplan für die nächsten 12 Monate ab dem gewählten Monat. Absagen, Notizen und geänderte Zeiten werden hier als Ausnahmen gespeichert.',
+            'Shows the occurrences generated from the schedule for the next 12 months starting at the selected month. Cancellations, notes and changed times are stored here as exceptions.',
           )}
+          path={`${path}.preview.info`}
+        />
+
+        <div className="schedule-field__toolbar schedule-preview__month-nav">
+          <button
+            type="button"
+            className="schedule-preview__month-button"
+            aria-label={t('Vorheriger Monat', 'Previous month')}
+            title={t('Vorheriger Monat', 'Previous month')}
+            onClick={() => shiftMonth(-1)}
+          >
+            <ChevronIcon direction="left" />
+          </button>
+          <span className="schedule-preview__month-label">{formatMonth(viewMonth)}</span>
+          <button
+            type="button"
+            className="schedule-preview__month-button"
+            aria-label={t('Nächster Monat', 'Next month')}
+            title={t('Nächster Monat', 'Next month')}
+            onClick={() => shiftMonth(1)}
+          >
+            <ChevronIcon direction="right" />
+          </button>
         </div>
 
         {visible.length === 0 && (
@@ -905,132 +991,131 @@ export const ScheduleField: React.FC<Props> = ({ path, readOnly }) => {
                 >
                   <span className="schedule-preview__date">{day}</span>
                   <div className="schedule-preview__details">
-                    {isEditingTime ? (
-                      <div className="schedule-preview__editor">
-                        <DateControl
-                          appearance="timeOnly"
-                          label={t('Beginn', 'Start')}
-                          path={`${path}.exceptions.${occurrence.date}.startTime`}
-                          value={draftStart}
-                          onChange={setDraftStart}
-                        />
-                        <DateControl
-                          appearance="timeOnly"
-                          label={t('Ende', 'End')}
-                          path={`${path}.exceptions.${occurrence.date}.endTime`}
-                          value={draftEnd}
-                          onChange={setDraftEnd}
-                        />
-                        <Button
-                          buttonStyle="primary"
-                          size="small"
-                          onClick={() => {
-                            writeException(occurrence.date, {
-                              startTime: draftStart,
-                              endTime: draftEnd,
-                            })
-                            setEditTime(null)
-                          }}
-                        >
-                          {t('OK', 'OK')}
-                        </Button>
-                        <Button
-                          buttonStyle="secondary"
-                          size="small"
-                          onClick={() => setEditTime(null)}
-                        >
-                          {t('Abbrechen', 'Cancel')}
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className="schedule-preview__summary">
-                        <span>
-                          {time}–{end}
-                        </span>
-                        {occurrence.cancelled && (
-                          <Pill pillStyle="warning" size="small">
-                            {t('Fällt aus', 'Cancelled')}
-                          </Pill>
-                        )}
-                        {occurrence.note && (
-                          <span className="schedule-preview__note">{occurrence.note}</span>
-                        )}
-                      </div>
-                    )}
-
-                    {editNote === occurrence.date && (
-                      <div className="schedule-preview__editor">
-                        <TextInput
-                          label={t('Notiz', 'Note')}
-                          path={`${path}.exceptions.${occurrence.date}.note`}
-                          placeholder={t('Notiz', 'Note')}
-                          value={draftNote}
-                          onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                            setDraftNote(event.target.value)
-                          }
-                        />
-                        <Button
-                          buttonStyle="primary"
-                          size="small"
-                          onClick={() => {
-                            writeException(occurrence.date, { note: draftNote })
-                            setEditNote(null)
-                          }}
-                        >
-                          {t('OK', 'OK')}
-                        </Button>
-                        <Button
-                          buttonStyle="secondary"
-                          size="small"
-                          onClick={() => setEditNote(null)}
-                        >
-                          {t('Abbrechen', 'Cancel')}
-                        </Button>
-                      </div>
-                    )}
+                    <div className="schedule-preview__summary">
+                      <span>
+                        {occurrence.allDay ? t('Ganztägig', 'All day') : `${time}–${end}`}
+                      </span>
+                      {occurrence.cancelled && (
+                        <Pill pillStyle="warning" size="small">
+                          {t('Fällt aus', 'Cancelled')}
+                        </Pill>
+                      )}
+                      {occurrence.note && (
+                        <span className="schedule-preview__note">{occurrence.note}</span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="schedule-preview__actions">
-                    <Button
-                      buttonStyle="subtle"
+                    <PreviewAction
                       disabled={readOnly}
-                      size="small"
+                      icon={occurrence.cancelled ? <RefreshIcon /> : <XIcon />}
+                      label={
+                        occurrence.cancelled
+                          ? t('Absage aufheben', 'Undo cancellation')
+                          : t('Absagen', 'Cancel')
+                      }
                       onClick={() =>
                         writeException(occurrence.date, {
                           cancelled: !occurrence.cancelled,
                         })
                       }
-                    >
-                      {occurrence.cancelled
-                        ? t('Absage aufheben', 'Undo cancellation')
-                        : t('Absagen', 'Cancel')}
-                    </Button>
-                    <Button
-                      buttonStyle="subtle"
+                    />
+                    <PreviewAction
                       disabled={readOnly}
-                      size="small"
+                      icon={<EditIcon />}
+                      label={t('Notiz', 'Note')}
                       onClick={() => {
                         setEditNote(occurrence.date)
                         setDraftNote(exceptions[occurrence.date]?.note ?? '')
                         setEditTime(null)
                       }}
-                    >
-                      {t('Notiz', 'Note')}
-                    </Button>
-                    <Button
-                      buttonStyle="subtle"
+                    />
+                    <PreviewAction
                       disabled={readOnly}
-                      size="small"
+                      icon={<ClockIcon />}
+                      label={t('Zeit', 'Time')}
                       onClick={() => {
                         setEditTime(occurrence.date)
-                        setDraftStart(exceptions[occurrence.date]?.startTime ?? time)
-                        setDraftEnd(exceptions[occurrence.date]?.endTime ?? end)
+                        setDraftStart(exceptions[occurrence.date]?.startTime ?? (occurrence.allDay ? '' : time))
+                        setDraftEnd(exceptions[occurrence.date]?.endTime ?? (occurrence.allDay ? '' : end))
                         setEditNote(null)
                       }}
-                    >
-                      {t('Zeit', 'Time')}
-                    </Button>
+                    />
                   </div>
+
+                  {(isEditingTime || editNote === occurrence.date) && (
+                    <div className="schedule-preview__drawer">
+                      {isEditingTime && (
+                        <div className="schedule-preview__editor">
+                          <DateControl
+                            appearance="timeOnly"
+                            label={t('Beginn', 'Start')}
+                            path={`${path}.exceptions.${occurrence.date}.startTime`}
+                            value={draftStart}
+                            onChange={setDraftStart}
+                          />
+                          <DateControl
+                            appearance="timeOnly"
+                            label={t('Ende', 'End')}
+                            path={`${path}.exceptions.${occurrence.date}.endTime`}
+                            value={draftEnd}
+                            onChange={setDraftEnd}
+                          />
+                          <button
+                            type="button"
+                            className="schedule-preview__action schedule-preview__action--primary"
+                            onClick={() => {
+                              writeException(occurrence.date, {
+                                startTime: draftStart,
+                                endTime: draftEnd,
+                              })
+                              setEditTime(null)
+                            }}
+                          >
+                            {t('OK', 'OK')}
+                          </button>
+                          <button
+                            type="button"
+                            className="schedule-preview__action"
+                            onClick={() => setEditTime(null)}
+                          >
+                            {t('Abbrechen', 'Cancel')}
+                          </button>
+                        </div>
+                      )}
+                      {editNote === occurrence.date && (
+                        <div className="schedule-preview__editor schedule-preview__editor--note">
+                          <TextInput
+                            label={t('Notiz', 'Note')}
+                            path={`${path}.exceptions.${occurrence.date}.note`}
+                            placeholder={t('Notiz', 'Note')}
+                            value={draftNote}
+                            onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                              setDraftNote(event.target.value)
+                            }
+                          />
+                          <button
+                            type="button"
+                            className="schedule-preview__action schedule-preview__action--primary"
+                            onClick={() => {
+                              writeException(occurrence.date, { note: draftNote })
+                              setEditNote(null)
+                            }}
+                          >
+                            {t('OK', 'OK')}
+                          </button>
+                          <button
+                            type="button"
+                            className="schedule-preview__action"
+                            onClick={() => setEditNote(null)}
+                          >
+                            {t('Abbrechen', 'Cancel')}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )
             })}
@@ -1044,31 +1129,6 @@ export const ScheduleField: React.FC<Props> = ({ path, readOnly }) => {
             </Button>
           </div>
         )}
-
-        <div className="schedule-field__toolbar schedule-field__pause">
-          <DateControl
-            label={t('Pause von', 'Pause from')}
-            path={`${path}.preview.pauseFrom`}
-            readOnly={readOnly}
-            value={pauseFrom}
-            onChange={setPauseFrom}
-          />
-          <DateControl
-            label={t('Pause bis', 'Pause to')}
-            path={`${path}.preview.pauseTo`}
-            readOnly={readOnly}
-            value={pauseTo}
-            onChange={setPauseTo}
-          />
-          <Button
-            buttonStyle="secondary"
-            disabled={readOnly || !pauseFrom || !pauseTo || pauseTo < pauseFrom}
-            size="small"
-            onClick={applyPause}
-          >
-            {t('Termine pausieren', 'Pause occurrences')}
-          </Button>
-        </div>
       </Collapsible>
     </div>
   )

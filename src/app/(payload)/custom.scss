@@ -1,0 +1,135 @@
+// Align the Payload admin panel's accent color with the public site's design
+// tokens (see src/styles/global.css in the frontend).
+:root {
+  --accent: #8a4ae4;
+  --accent-hover: #7a3ad4;
+  --accent-contrast: #f7f3e9;
+  --accent-soft: rgba(138, 74, 228, 0.1);
+}
+
+// Payload's primary buttons default to the neutral elevation palette; use the
+// site accent instead. Unlayered rules take precedence over Payload's
+// `@layer payload-default`.
+.btn--style-primary {
+  --bg-color: var(--accent);
+  --hover-bg: var(--accent-hover);
+  --color: var(--accent-contrast);
+  --hover-color: var(--accent-contrast);
+
+  &.btn--disabled {
+    --bg-color: var(--theme-elevation-200);
+    --color: var(--theme-elevation-600);
+    --hover-bg: var(--theme-elevation-200);
+    --hover-color: var(--theme-elevation-600);
+  }
+}
+
+// Keep focus feedback on form controls in the accent color.
+.checkbox:not(.checkbox--read-only) {
+  &:active,
+  &:focus-within,
+  &:focus {
+    .checkbox-input__input,
+    & input[type='checkbox'] {
+      box-shadow: 0 0 3px 3px var(--accent-soft) !important;
+      border-color: var(--accent);
+    }
+  }
+}
+
+.radio-input input[type='radio']:focus + .radio-input__styled-radio {
+  box-shadow: 0 0 3px 3px var(--accent-soft);
+  border-color: var(--accent);
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--theme-text);
+}
+
+// Groups with a deliberately empty custom label (e.g. Location nested under a
+// section header) should not leave an empty header with bottom margin.
+.group-field__header:has(> header:empty) {
+  display: none;
+}
+
+// Flat admin navigation: hide Payload's default group headers/toggles so all
+// collections and globals appear as one plain list.
+.nav-group {
+  margin-bottom: 0;
+
+  > .nav-group__toggle {
+    display: none;
+  }
+}
+
+// Custom "Kurse / Courses" link in the admin navigation.
+.courses-nav-group {
+  padding: 0;
+}
+
+.courses-nav-group__links {
+  display: flex;
+  flex-direction: column;
+}
+
+.courses-nav-link--active {
+  color: var(--theme-text);
+}
+
+// "Kurse / Courses" card above the default dashboard cards.
+.courses-dashboard {
+  margin-bottom: var(--base);
+  // Payload pads every dashboard widget by 6px; line up with them.
+  padding: 6px;
+}
+
+// Payload's breadcrumb does not shrink on phones, so long titles push the
+// header past the viewport and the whole page scrolls sideways. Truncate the
+// labels instead.
+@media (max-width: 768px) {
+  .app-header__step-nav-wrapper,
+  .step-nav.app-header__step-nav,
+  .step-nav.app-header__step-nav > a:not(.step-nav__home),
+  .step-nav.app-header__step-nav > .step-nav__last {
+    min-width: 0;
+  }
+
+  .step-nav.app-header__step-nav > .step-nav__home,
+  .app-header__localizer-spacing {
+    flex-shrink: 0;
+  }
+}
+
+// Site name and dashboard greeting, in the public site's headline font.
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('./fonts/bricolage-grotesque-latin-800.woff2') format('woff2');
+}
+
+.brand-title {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: clamp(2rem, 8vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--accent);
+}
+
+.welcome-header {
+  margin-bottom: calc(var(--base) * 1.5);
+  padding: 6px;
+}
+
+.welcome-header__title {
+  margin: 0;
+  line-height: 1.1;
+}
+
+.welcome-header__greeting {
+  margin: 0.5rem 0 0;
+  font-size: 1.15rem;
+  color: var(--theme-elevation-600);
+}

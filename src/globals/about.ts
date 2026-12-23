@@ -11,7 +11,6 @@ export const About: GlobalConfig = {
   },
   admin: {
     hidden: hiddenForLowerRoles,
-    group: { de: 'Seiteninhalte', en: 'Page content' },
   },
   fields: [
     {

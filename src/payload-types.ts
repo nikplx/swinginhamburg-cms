@@ -191,26 +191,20 @@ export interface Organization {
    */
   slug: string;
   kind: 'school' | 'association' | 'individual' | 'other';
-  description?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  descriptionHtml?: string | null;
+  /**
+   * Please fill in both languages. Maximum 2000 characters per language.
+   */
+  description: {
+    de: string;
+    en: string;
+  };
   /**
    * These users may edit the organization description. Linking is optional and managed by writers.
    */
   members?: (number | User)[] | null;
+  /**
+   * The first link is shown as the website next to classes.
+   */
   links?:
     | {
         label: string;
@@ -297,28 +291,22 @@ export interface Event {
   id: number;
   title: string;
   type: 'social' | 'event' | 'class';
-  description?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  descriptionHtml?: string | null;
+  /**
+   * Please fill in both languages. Maximum 2000 characters per language.
+   */
+  description: {
+    de: string;
+    en: string;
+  };
   /**
    * Select more than one for co-hosted events.
    */
   organizers: (number | Organization)[];
   danceStyles?: (number | Dance)[] | null;
-  level?: ('all' | 'beginner' | 'intermediate' | 'advanced' | 'open') | null;
+  musicStyle?: ('slow' | 'mid' | 'fast') | null;
+  liveMusic?: boolean | null;
+  festival?: boolean | null;
+  beginner?: boolean | null;
   location?: {
     name?: string | null;
     street?: string | null;
@@ -572,11 +560,18 @@ export interface DancesSelect<T extends boolean = true> {
 export interface EventsSelect<T extends boolean = true> {
   title?: T;
   type?: T;
-  description?: T;
-  descriptionHtml?: T;
+  description?:
+    | T
+    | {
+        de?: T;
+        en?: T;
+      };
   organizers?: T;
   danceStyles?: T;
-  level?: T;
+  musicStyle?: T;
+  liveMusic?: T;
+  festival?: T;
+  beginner?: T;
   location?:
     | T
     | {
@@ -669,8 +664,12 @@ export interface OrganizationsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
   kind?: T;
-  description?: T;
-  descriptionHtml?: T;
+  description?:
+    | T
+    | {
+        de?: T;
+        en?: T;
+      };
   members?: T;
   links?:
     | T

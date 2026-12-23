@@ -1,12 +1,16 @@
 'use client'
 
 import React, { useState, type KeyboardEvent } from 'react'
-import { Banner, FieldDescription, TextInput, useDocumentForm, useFormFields, useTranslation } from '@payloadcms/ui'
 import {
-  partsFromNominatim,
-  venueNameFromNominatim,
-  type NominatimResult,
-} from '@/lib/location'
+  Banner,
+  FieldDescription,
+  SearchIcon,
+  TextInput,
+  useDocumentForm,
+  useFormFields,
+  useTranslation,
+} from '@payloadcms/ui'
+import { partsFromNominatim, venueNameFromNominatim, type NominatimResult } from '@/lib/location'
 import { useAdminText } from './useAdminText'
 import './LocationPicker.scss'
 
@@ -37,11 +41,8 @@ export const LocationPicker: React.FC<Props> = ({ path }) => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<null | string>(null)
 
-  const search = async (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== 'Enter') return
-    // Do not submit the whole document.
-    event.preventDefault()
-    if (query.trim().length < 4) return
+  const runSearch = async () => {
+    if (loading || query.trim().length < 4) return
 
     setLoading(true)
     setError(null)
@@ -65,6 +66,13 @@ export const LocationPicker: React.FC<Props> = ({ path }) => {
     }
   }
 
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Enter') return
+    // Do not submit the whole document.
+    event.preventDefault()
+    void runSearch()
+  }
+
   const select = (result: NominatimResult) => {
     setResults([])
     setQuery(result.display_name)
@@ -84,17 +92,33 @@ export const LocationPicker: React.FC<Props> = ({ path }) => {
 
   return (
     <div className="location-picker">
-      <TextInput
+      <div className="location-picker__search">
+        <TextInput
+          label={t('Adresse suchen', 'Search address')}
+          path={`${basePath}.geocode`}
+          placeholder={address || t('Straße, PLZ Hamburg', 'Street, postal code Hamburg')}
+          value={query}
+          onChange={(event: React.ChangeEvent<HTMLInputElement>) => setQuery(event.target.value)}
+          onKeyDown={onKeyDown}
+        />
+        <button
+          type="button"
+          className="location-picker__search-button"
+          aria-label={t('Suchen', 'Search')}
+          title={t('Suchen', 'Search')}
+          disabled={loading || query.trim().length < 4}
+          onClick={() => void runSearch()}
+        >
+          <SearchIcon />
+        </button>
+      </div>
+
+      <FieldDescription
         description={t(
-          'Adresse eingeben, Enter drücken und einen Treffer auswählen. Nur so werden die Karten-Koordinaten gesetzt.',
-          'Enter an address, press Enter and pick a result. This is the only way map coordinates are set.',
+          'Adresse eingeben, „Suchen“ drücken und einen Treffer auswählen. Nur so werden die Karten-Koordinaten gesetzt.',
+          'Enter an address, press “Search” and pick a result. This is the only way map coordinates are set.',
         )}
-        label={t('Adresse suchen', 'Search address')}
         path={`${basePath}.geocode`}
-        placeholder={address || t('Straße, PLZ Hamburg', 'Street, postal code Hamburg')}
-        value={query}
-        onChange={(event: React.ChangeEvent<HTMLInputElement>) => setQuery(event.target.value)}
-        onKeyDown={search}
       />
 
       {loading && (

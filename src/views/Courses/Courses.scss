@@ -1,0 +1,387 @@
+.courses-page {
+  padding: var(--base) var(--gutter-h) var(--spacing-view-bottom);
+  max-width: 1400px;
+  width: 100%;
+}
+
+.courses-page__empty {
+  padding: 2rem;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  background: var(--theme-elevation-0);
+}
+
+.courses-editor {
+  // Lets the table adapt to the space left next to the sidebar.
+  container: courses-editor / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.courses-editor__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.courses-editor__title {
+  margin: 0 0 0.35rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.courses-editor__subtitle {
+  margin: 0;
+  color: var(--theme-elevation-600);
+}
+
+.courses-editor__organization {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 16rem;
+  font-size: 0.85rem;
+  color: var(--theme-elevation-600);
+
+  select {
+    height: 40px;
+    padding: 0 0.75rem;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-s);
+    background: var(--theme-input-bg);
+    color: var(--theme-text);
+    font: inherit;
+    font-size: 1rem;
+  }
+}
+
+.courses-editor__banner {
+  margin: 0;
+}
+
+.courses-table-wrap {
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  background: var(--theme-elevation-0);
+}
+
+.courses-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+
+  th,
+  td {
+    padding: 0.85rem;
+    vertical-align: top;
+    border-bottom: 1px solid var(--theme-elevation-100);
+    text-align: left;
+  }
+
+  thead th {
+    background: var(--theme-elevation-50);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--theme-elevation-600);
+
+    &:first-child {
+      border-top-left-radius: var(--style-radius-m);
+    }
+
+    &:last-child {
+      border-top-right-radius: var(--style-radius-m);
+    }
+  }
+
+  tbody tr:last-child th,
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
+.courses-table__day-col {
+  width: 8.5rem;
+}
+
+.courses-table__beginner-col {
+  width: 9.5rem;
+}
+
+.courses-table__beginner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  cursor: pointer;
+
+  input {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: inherit;
+  }
+
+  .courses-table__cell-label {
+    margin-bottom: 0;
+  }
+}
+
+.courses-table__location-col {
+  width: 25%;
+}
+
+.courses-table__note-col {
+  width: 25%;
+}
+
+.courses-table__day {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.courses-table__locked {
+  margin: 0.35rem 0 0;
+  color: var(--theme-elevation-600);
+}
+
+// Repeats the column heading above each field once the table is stacked.
+.courses-table__cell-label {
+  display: none;
+  margin-bottom: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--theme-elevation-600);
+}
+
+.courses-table__note {
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-input-bg);
+  color: var(--theme-text);
+  font: inherit;
+  resize: vertical;
+
+  &:focus {
+    outline: 0;
+    border-color: var(--theme-elevation-400);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+}
+
+.course-location {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.course-location__current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.4rem;
+}
+
+.course-location__empty {
+  color: var(--theme-elevation-500);
+}
+
+.course-location__badge {
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: var(--theme-elevation-100);
+  color: var(--theme-elevation-600);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.course-location__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.courses-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
+  }
+}
+
+.course-location__search-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.6rem;
+  border-radius: var(--style-radius-s);
+  background: var(--theme-elevation-50);
+}
+
+.course-location__search {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.course-location__input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-input-bg);
+  color: var(--theme-text);
+  font: inherit;
+
+  &:focus {
+    outline: 0;
+    border-color: var(--theme-elevation-400);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+}
+
+.course-location__search-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-input-bg);
+  color: var(--theme-elevation-800);
+  cursor: pointer;
+
+  .icon--search {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.course-location__results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
+.course-location__result {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--style-radius-s);
+  background: var(--theme-elevation-0);
+  color: var(--theme-text);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--theme-elevation-150);
+    background: var(--theme-elevation-50);
+  }
+}
+
+.course-location__error {
+  color: var(--theme-error-500);
+  font-size: 0.8rem;
+}
+
+.courses-editor__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.courses-editor__hint {
+  margin: 0;
+  max-width: 48rem;
+  color: var(--theme-elevation-600);
+  font-size: 0.85rem;
+}
+
+// Too narrow for four columns: show every weekday as its own card.
+@container courses-editor (max-width: 860px) {
+  .courses-table-wrap {
+    border: 0;
+    background: none;
+  }
+
+  .courses-table {
+    &,
+    tbody,
+    tr,
+    th,
+    td {
+      display: block;
+    }
+
+    thead {
+      display: none;
+    }
+
+    tbody tr {
+      border: 1px solid var(--theme-elevation-150);
+      border-radius: var(--style-radius-m);
+      background: var(--theme-elevation-0);
+
+      + tr {
+        margin-top: 1rem;
+      }
+    }
+
+    tbody th,
+    tbody td {
+      padding: 0.75rem 1rem;
+      border-bottom: 0;
+    }
+
+    tbody td {
+      padding-top: 0;
+    }
+  }
+
+  .courses-table__cell-label {
+    display: block;
+  }
+
+  .courses-editor__organization {
+    width: 100%;
+  }
+
+  // Comfortable touch targets.
+  .courses-link-button {
+    padding: 0.4rem 0;
+    font-size: 0.9rem;
+  }
+}

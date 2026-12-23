@@ -37,83 +37,124 @@ const partField = (
   labelDe: string,
   labelEn: string,
   width: string,
+  readOnly: boolean,
 ): Field => ({
   name,
   type: 'text',
   label: { de: labelDe, en: labelEn },
-  admin: { width },
+  admin: { width, readOnly, hidden: readOnly },
 })
 
-export const locationGroup = (name: string, labelDe: string, labelEn: string): GroupField => ({
-  name,
-  type: 'group',
-  label: { de: labelDe, en: labelEn },
-  fields: [
-    {
-      // Client-side geocoder helper; writes into the sibling fields below.
-      name: 'geocode',
-      type: 'ui',
-      admin: {
-        components: {
-          Field: '@/components/LocationPicker',
+type LocationGroupOptions = {
+  /** Make the address parts read-only so they can only be set by the search. */
+  readOnlyParts?: boolean
+  /** Keep the derived one-line address field out of the admin form. */
+  hideAddress?: boolean
+  /** Omit the group heading when it sits under a section header already. */
+  hideLabel?: boolean
+}
+
+export const locationGroup = (
+  name: string,
+  labelDe: string,
+  labelEn: string,
+  options: LocationGroupOptions = {},
+): GroupField => {
+  const { readOnlyParts = false, hideAddress = false, hideLabel = false } = options
+
+  return {
+    name,
+    type: 'group',
+    ...(hideLabel
+      ? {
+          admin: {
+            components: {
+              Label: '@/components/NoLabel',
+            },
+          },
+        }
+      : { label: { de: labelDe, en: labelEn } }),
+    fields: [
+      {
+        // Client-side geocoder helper; writes into the sibling fields below.
+        name: 'geocode',
+        type: 'ui',
+        admin: {
+          components: {
+            Field: '@/components/LocationPicker',
+          },
         },
       },
-    },
-    {
-      name: 'name',
-      type: 'text',
-      label: { de: 'Name des Ortes', en: 'Venue name' },
-    },
-    {
-      type: 'row',
-      fields: [
-        partField('street', 'Straße', 'Street', '70%'),
-        partField('houseNumber', 'Hausnummer', 'House number', '30%'),
-      ],
-    },
-    {
-      type: 'row',
-      fields: [
-        partField('postcode', 'PLZ', 'Postal code', '25%'),
-        partField('city', 'Ort', 'City', '35%'),
-        partField('district', 'Stadtteil', 'District', '40%'),
-      ],
-    },
-    {
-      name: 'address',
-      type: 'text',
-      label: { de: 'Adresse', en: 'Address' },
-      admin: {
-        readOnly: true,
-        description: {
-          de: 'Wird aus den Feldern oben zusammengesetzt.',
-          en: 'Composed from the fields above.',
-        },
+      {
+        name: 'name',
+        type: 'text',
+        label: { de: 'Name des Ortes', en: 'Venue name' },
       },
-      hooks: { beforeValidate: [deriveAddress] },
-      validate: requireCoordinates,
-    },
-    {
-      type: 'row',
-      fields: [
-        {
-          name: 'lat',
-          type: 'number',
-          label: { de: 'Breitengrad', en: 'Latitude' },
-          admin: { hidden: true },
+      ...(readOnlyParts
+        ? [
+            {
+              name: 'addressSummary',
+              type: 'ui' as const,
+              admin: {
+                components: {
+                  Field: '@/components/AddressSummary',
+                },
+              },
+            },
+          ]
+        : []),
+      {
+        type: 'row',
+        fields: [
+          partField('street', 'Straße', 'Street', '70%', readOnlyParts),
+          partField('houseNumber', 'Hausnummer', 'House number', '30%', readOnlyParts),
+        ],
+      },
+      {
+        type: 'row',
+        fields: [
+          partField('postcode', 'PLZ', 'Postal code', '25%', readOnlyParts),
+          partField('city', 'Ort', 'City', '35%', readOnlyParts),
+          partField('district', 'Stadtteil', 'District', '40%', readOnlyParts),
+        ],
+      },
+      {
+        name: 'address',
+        type: 'text',
+        label: { de: 'Adresse', en: 'Address' },
+        admin: {
+          readOnly: true,
+          hidden: hideAddress,
+          description: {
+            de: 'Wird aus den Feldern oben zusammengesetzt.',
+            en: 'Composed from the fields above.',
+          },
         },
-        {
-          name: 'lng',
-          type: 'number',
-          label: { de: 'Längengrad', en: 'Longitude' },
-          admin: { hidden: true },
-        },
-      ],
-    },
-    {
-      name: 'directionsNote',
-      type: 'textarea',
-      label: { de: 'Wegbeschreibung', en: 'Directions' },
-    },
-  ],
-})
+        hooks: { beforeValidate: [deriveAddress] },
+        validate: requireCoordinates,
+      },
+      {
+        type: 'row',
+        fields: [
+          {
+            name: 'lat',
+            type: 'number',
+            label: { de: 'Breitengrad', en: 'Latitude' },
+            admin: { hidden: true },
+          },
+          {
+            name: 'lng',
+            type: 'number',
+            label: { de: 'Längengrad', en: 'Longitude' },
+            admin: { hidden: true },
+          },
+        ],
+      },
+      {
+        name: 'directionsNote',
+        type: 'textarea',
+        label: { de: 'Wegbeschreibung', en: 'Directions' },
+      },
+    ],
+  }
+}

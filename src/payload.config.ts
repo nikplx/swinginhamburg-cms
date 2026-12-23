@@ -19,6 +19,7 @@ import { About } from './globals/about'
 import { Swing } from './globals/swing'
 import { SchoolsGlobal } from './globals/schools'
 import { occurrencesEndpoint } from './endpoints/occurrences'
+import { coursesEndpoint } from './endpoints/courses'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -26,6 +27,24 @@ const dirname = path.dirname(filename)
 export default buildConfig({
   admin: {
     user: Users.slug,
+    // Keep the admin panel light by default so it matches the public site.
+    theme: 'light',
+    components: {
+      // School-role editors use explicit DE/EN fields and do not need the
+      // document locale switcher.
+      header: ['@/components/HideLocaleSwitcherForSchool'],
+      afterNavLinks: ['@/components/CoursesNavLink'],
+      beforeDashboard: ['@/components/WelcomeHeader', '@/components/CoursesDashboardCard'],
+      graphics: { Logo: '@/components/BrandTitle' },
+      views: {
+        courses: {
+          Component: '@/views/Courses',
+          path: '/courses',
+          exact: true,
+          meta: { title: 'Kurse' },
+        },
+      },
+    },
     importMap: {
       baseDir: path.resolve(dirname),
     },
@@ -69,6 +88,7 @@ export default buildConfig({
   },
   endpoints: [
     occurrencesEndpoint,
+    coursesEndpoint,
     {
       path: '/health',
       method: 'get',

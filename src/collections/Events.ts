@@ -1,13 +1,13 @@
-import type { CollectionConfig, Field } from 'payload'
+import type { CollectionConfig, Field, PayloadRequest } from 'payload'
 import {
   eventCreate,
   eventDelete,
   eventRead,
   eventUpdate,
   isAtLeastWriterField,
+  memberOrganizationIDs,
 } from '@/access'
 import { locationGroup } from '@/fields/location'
-import { simpleRichTextEditor } from '@/fields/editors'
 import {
   deriveEventFields,
   enforceEventOrganizerScope,
@@ -19,7 +19,39 @@ import { scheduleProblems } from '@/lib/occurrences/schedule'
 import { validateExceptions } from '@/lib/occurrences/prune'
 import { isTimeString } from '@/lib/occurrences/time'
 import { CLASS_LIKE_TYPES, SCHEDULE_LIMITS, type EventType } from '@/lib/occurrences/types'
-import { richTextHtml } from '@/fields/richTextHtml'
+
+/** Plain-text event description, edited in both languages in one place. */
+const DESCRIPTION_MAX_LENGTH = 2000
+
+const descriptionField = (name: 'de' | 'en', label: string): Field => ({
+  name,
+  type: 'textarea',
+  required: true,
+  maxLength: DESCRIPTION_MAX_LENGTH,
+  label,
+  admin: {
+    rows: 6,
+    components: {
+      Description: '@/components/CharacterLimitDescription',
+    },
+  },
+  // Courses only have one optional shared note, which the Courses view copies
+  // into both languages. Regular events still require both descriptions.
+  validate: (
+    value: unknown,
+    { data }: { data?: Record<string, unknown> },
+  ) => {
+    const text = typeof value === 'string' ? value : ''
+    if (text.length > DESCRIPTION_MAX_LENGTH) {
+      return 'Maximal 2000 Zeichen / Maximum 2000 characters'
+    }
+    if (data?.type === 'class') return true
+    if (!text.trim()) {
+      return 'Dieses Feld ist erforderlich. / This field is required.'
+    }
+    return true
+  },
+})
 
 const timeField = (name: string, labelDe: string, labelEn: string): Field => ({
   name,
@@ -63,8 +95,15 @@ export const Events: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'title',
-    group: { de: 'Veranstaltungen', en: 'Events' },
-    defaultColumns: ['title', 'type', 'firstDate', '_status'],
+    defaultColumns: ['organizers', 'title', 'type', 'firstDate', '_status'],
+    // Courses are stored as `type: class` events but managed in the dedicated
+    // Courses view, so keep them out of the Events list and internal links.
+    baseFilter: () => ({ type: { not_equals: 'class' } }),
+    components: {
+      edit: {
+        beforeDocumentControls: ['@/components/RedirectClassEventToCourses'],
+      },
+    },
   },
   access: {
     read: eventRead,
@@ -86,95 +125,174 @@ export const Events: CollectionConfig = {
   },
   fields: [
     {
-      name: 'title',
-      type: 'text',
-      required: true,
-      label: { de: 'Titel', en: 'Title' },
-    },
-    {
-      name: 'type',
-      type: 'select',
-      required: true,
-      index: true,
-      defaultValue: 'event',
-      label: { de: 'Art', en: 'Type' },
-      options: [
-        { value: 'social', label: { de: 'Social', en: 'Social' } },
-        { value: 'event', label: { de: 'Event', en: 'Event' } },
-        { value: 'class', label: { de: 'Kurs', en: 'Class' } },
-      ],
-    },
-    {
-      name: 'description',
-      type: 'richText',
-      localized: true,
-      label: { de: 'Beschreibung', en: 'Description' },
-      // No headings and no uploads in public descriptions.
-      editor: simpleRichTextEditor,
-    },
-    richTextHtml('description'),
-    {
-      name: 'organizers',
-      type: 'relationship',
-      relationTo: 'organizations',
-      hasMany: true,
-      required: true,
-      access: {
-        // Members keep the organizers of their events as they are.
-        update: isAtLeastWriterField,
-      },
-      label: { de: 'Veranstalter:innen', en: 'Organizers' },
-      admin: {
-        description: {
-          de: 'Mehrfachauswahl für gemeinsam ausgerichtete Veranstaltungen.',
-          en: 'Select more than one for co-hosted events.',
+      type: 'collapsible',
+      label: { de: 'Grundlagen', en: 'Basics' },
+      admin: { initCollapsed: false },
+      fields: [
+        {
+          name: 'title',
+          type: 'text',
+          required: true,
+          label: { de: 'Titel', en: 'Title' },
         },
-      },
-    },
-    {
-      // Dynamic question label, shown above the dance-style relationship.
-      name: 'danceStylesQuestion',
-      type: 'ui',
-      admin: {
-        components: { Field: '@/components/DanceStylesLabel' },
-      },
-    },
-    {
-      name: 'danceStyles',
-      type: 'relationship',
-      relationTo: 'dances',
-      hasMany: true,
-      label: { de: 'Tanzstil', en: 'Dance style' },
-      // The required-ness depends on the sibling `type`. Payload's `required`
-      // cannot express that reliably with conditional fields, so validate here.
-      validate: (value: unknown, { siblingData }: { siblingData?: Record<string, unknown> }) => {
-        const type = siblingData?.type as EventType | undefined
-        const chosen = Array.isArray(value) ? value : []
-        if (type && CLASS_LIKE_TYPES.includes(type) && chosen.length === 0) {
-          return 'Für Kurse wird mindestens ein Tanzstil benötigt. / Classes need at least one dance style.'
-        }
-        return true
-      },
-    },
-    {
-      name: 'level',
-      type: 'select',
-      label: { de: 'Niveau', en: 'Level' },
-      admin: {
-        condition: (data) =>
-          CLASS_LIKE_TYPES.includes(data?.type as EventType),
-      },
-      options: [
-        { value: 'all', label: { de: 'Alle Niveaus', en: 'All levels' } },
-        { value: 'beginner', label: { de: 'Anfänger', en: 'Beginner' } },
-        { value: 'intermediate', label: { de: 'Mittelstufe', en: 'Intermediate' } },
-        { value: 'advanced', label: { de: 'Fortgeschritten', en: 'Advanced' } },
-        { value: 'open', label: { de: 'Offen', en: 'Open' } },
+        {
+          name: 'type',
+          type: 'select',
+          required: true,
+          index: true,
+          defaultValue: 'event',
+          label: { de: 'Art', en: 'Type' },
+          options: [
+            { value: 'social', label: { de: 'Social', en: 'Social' } },
+            { value: 'event', label: { de: 'Event', en: 'Event' } },
+            { value: 'class', label: { de: 'Kurs', en: 'Class' } },
+          ],
+          admin: {
+            components: {
+              // Hide the course option from this collection; courses are
+              // managed in the dedicated Courses view.
+              Field: '@/components/EventTypeField',
+            },
+          },
+          validate: (
+            value: unknown,
+            { req }: { req: { context?: Record<string, unknown> } },
+          ) => {
+            if (value === 'social' || value === 'event') return true
+            if (value === 'class' && req?.context?.allowCourseType === true) return true
+            return 'Ungültige Auswahl / Invalid selection'
+          },
+        },
+        {
+          name: 'description',
+          type: 'group',
+          label: { de: 'Beschreibung', en: 'Description' },
+          admin: {
+            description: {
+              de: 'Bitte beide Sprachen ausfüllen. Maximal 2000 Zeichen pro Sprache.',
+              en: 'Please fill in both languages. Maximum 2000 characters per language.',
+            },
+          },
+          fields: [
+            descriptionField('de', 'Deutsch'),
+            descriptionField('en', 'English'),
+          ],
+        },
+        {
+          name: 'organizers',
+          type: 'relationship',
+          relationTo: 'organizations',
+          hasMany: true,
+          required: true,
+          // Users linked to exactly one organization do not have to pick it.
+          defaultValue: async ({ req }: { req?: PayloadRequest }) => {
+            if (!req?.user) return undefined
+            const ids = await memberOrganizationIDs(req)
+            return ids.length === 1 ? ids : undefined
+          },
+          access: {
+            // Members keep the organizers of their events as they are.
+            update: isAtLeastWriterField,
+          },
+          label: { de: 'Veranstalter:innen', en: 'Organizers' },
+          admin: {
+            description: {
+              de: 'Mehrfachauswahl für gemeinsam ausgerichtete Veranstaltungen.',
+              en: 'Select more than one for co-hosted events.',
+            },
+          },
+        },
+        {
+          // Dynamic question label, shown above the dance-style relationship.
+          name: 'danceStylesQuestion',
+          type: 'ui',
+          admin: {
+            components: { Field: '@/components/DanceStylesLabel' },
+          },
+        },
+        {
+          name: 'danceStyles',
+          type: 'relationship',
+          relationTo: 'dances',
+          hasMany: true,
+          label: { de: 'Tanzstil', en: 'Dance style' },
+          admin: { condition: (data) => data?.type !== 'social' },
+          // The required-ness depends on the sibling `type`. Payload's `required`
+          // cannot express that reliably with conditional fields, so validate here.
+          validate: (value: unknown, { siblingData }: { siblingData?: Record<string, unknown> }) => {
+            const type = siblingData?.type as EventType | undefined
+            const chosen = Array.isArray(value) ? value : []
+            if (type && CLASS_LIKE_TYPES.includes(type) && chosen.length === 0) {
+              return 'Für Kurse wird mindestens ein Tanzstil benötigt. / Classes need at least one dance style.'
+            }
+            return true
+          },
+        },
+        // Metadata of a single event type. `clearForeignMetadata` empties it
+        // when an event changes to another type.
+        {
+          name: 'musicStyle',
+          type: 'select',
+          defaultValue: 'mid',
+          label: { de: 'Musikstil', en: 'Music style' },
+          options: [
+            { value: 'slow', label: { de: 'Langsam', en: 'Slow' } },
+            { value: 'mid', label: { de: 'Mittel', en: 'Mid' } },
+            { value: 'fast', label: { de: 'Schnell', en: 'Fast' } },
+          ],
+          admin: {
+            condition: (data) => data?.type === 'social',
+            components: { Field: '@/components/MusicStyleField' },
+          },
+        },
+        {
+          name: 'liveMusic',
+          type: 'checkbox',
+          defaultValue: false,
+          label: { de: 'Live-Musik?', en: 'Live music?' },
+          admin: { condition: (data) => data?.type === 'social' },
+        },
+        {
+          name: 'festival',
+          type: 'checkbox',
+          defaultValue: false,
+          label: { de: 'Festival?', en: 'Festival?' },
+          admin: { condition: (data) => data?.type === 'event' },
+        },
+        {
+          // Edited in the Courses view.
+          name: 'beginner',
+          type: 'checkbox',
+          defaultValue: false,
+          label: { de: 'Anfänger:innen?', en: 'Beginner?' },
+          admin: { condition: (data) => data?.type === 'class' },
+        },
       ],
     },
-    locationGroup('location', 'Ort', 'Location'),
     {
-      name: 'schedule',
+      type: 'collapsible',
+      label: { de: 'Ort', en: 'Location' },
+      admin: { initCollapsed: false },
+      fields: [
+        {
+          name: 'organizerLocationDefault',
+          type: 'ui',
+          admin: { components: { Field: '@/components/OrganizerLocationDefault' } },
+        },
+        locationGroup('location', 'Ort', 'Location', {
+          readOnlyParts: true,
+          hideAddress: true,
+          hideLabel: true,
+        }),
+      ],
+    },
+    {
+      type: 'collapsible',
+      label: { de: 'Zeitplan', en: 'Schedule' },
+      admin: { initCollapsed: false },
+      fields: [
+        {
+          name: 'schedule',
       type: 'blocks',
       minRows: 1,
       maxRows: 1,
@@ -404,12 +522,15 @@ export const Events: CollectionConfig = {
       },
       validate: (value: unknown) => validateExceptions(value),
     },
+      ],
+    },
     {
       name: 'firstDate',
       type: 'date',
       index: true,
       label: { de: 'Erster Termin', en: 'First date' },
       admin: {
+        hidden: true,
         readOnly: true,
         date: { pickerAppearance: 'dayOnly' },
         description: {
@@ -424,6 +545,7 @@ export const Events: CollectionConfig = {
       index: true,
       label: { de: 'Letzter Termin', en: 'Last date' },
       admin: {
+        hidden: true,
         readOnly: true,
         date: { pickerAppearance: 'dayOnly' },
         description: {

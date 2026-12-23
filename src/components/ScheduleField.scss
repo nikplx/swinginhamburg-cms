@@ -27,6 +27,49 @@
     }
   }
 
+  // Match the text/date input's outline, radius and height so the delete
+  // button lines up with the fields to its left.
+  .schedule-field__remove-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    // Payload's form inputs are `base(2)` = 40px tall.
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    margin: 0;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-s);
+    background: var(--theme-input-bg);
+    color: var(--theme-error-500);
+    cursor: pointer;
+    transition-property: border, box-shadow, background-color, color;
+    transition-duration: 100ms, 100ms, 500ms, 100ms;
+    transition-timing-function: cubic-bezier(0, 0.2, 0.2, 1);
+
+    .icon--trash {
+      width: 1.15rem;
+      height: 1.15rem;
+    }
+
+    &:hover:not(:disabled) {
+      border-color: var(--theme-error-400);
+      background: var(--theme-error-50);
+    }
+
+    &:focus-visible {
+      border-color: var(--theme-error-400);
+      outline: 0;
+      box-shadow: 0 0 0 2px var(--theme-error-100);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+  }
+
   .schedule-field__dates,
   .schedule-field__subsection {
     display: flex;
@@ -47,14 +90,6 @@
     }
   }
 
-  .schedule-field__pause {
-    justify-content: flex-start;
-    margin-top: 1rem;
-    margin-bottom: 0;
-    padding-top: 1rem;
-    border-top: 1px solid var(--theme-elevation-100);
-  }
-
   .schedule-field__preview {
     .collapsible__header {
       margin-bottom: 1rem;
@@ -62,6 +97,8 @@
   }
 
   .schedule-preview__list {
+    // Lets the rows adapt to the space they actually get.
+    container: schedule-preview / inline-size;
     display: flex;
     flex-direction: column;
   }
@@ -115,26 +152,195 @@
   }
 
   .schedule-preview__note {
+    min-width: 0;
+    overflow-wrap: anywhere;
     color: var(--theme-elevation-600);
     font-size: 0.85rem;
+  }
+
+  .schedule-preview__drawer {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    margin-top: -0.25rem;
+    border-radius: var(--style-radius-m);
+    background: var(--theme-elevation-50);
   }
 
   .schedule-preview__editor {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 0.75rem;
     align-items: flex-end;
 
     > .field-type {
       flex: 0 1 9rem;
+      margin-bottom: 0;
+    }
+
+    &--note > .field-type {
+      flex: 1 1 20rem;
+    }
+  }
+
+  .schedule-preview__month-nav {
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .schedule-preview__month-label {
+    min-width: 8rem;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .schedule-preview__month-button,
+  .schedule-preview__action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.75rem;
+    height: 40px;
+    margin: 0;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-s);
+    background: var(--theme-input-bg);
+    color: var(--theme-text);
+    font: inherit;
+    cursor: pointer;
+    transition-property: border, box-shadow, background-color;
+    transition-duration: 100ms, 100ms, 500ms;
+    transition-timing-function: cubic-bezier(0, 0.2, 0.2, 1);
+
+    &:hover:not(:disabled) {
+      border-color: var(--theme-elevation-250);
+      background: var(--theme-elevation-50);
+    }
+
+    &:focus-visible {
+      border-color: var(--theme-elevation-400);
+      outline: 0;
+      box-shadow: 0 0 0 2px var(--accent-soft, var(--theme-elevation-150));
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+  }
+
+  .schedule-preview__action--icon {
+    gap: 0.35rem;
+
+    .icon {
+      flex-shrink: 0;
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+
+    .icon--clock .stroke {
+      fill: none;
+      stroke: currentColor;
+    }
+  }
+
+  .schedule-preview__action--primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-contrast);
+
+    &:hover:not(:disabled) {
+      border-color: var(--accent-hover);
+      background: var(--accent-hover);
+    }
+  }
+
+  .schedule-preview__month-button {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-color: transparent;
+    border-radius: 50%;
+    background: transparent;
+
+    .icon--chevron {
+      width: 1.25rem;
+      height: 1.25rem;
+
+      .stroke {
+        stroke-width: 2.5;
+      }
+    }
+
+    &:hover:not(:disabled) {
+      border-color: transparent;
+      background: var(--theme-elevation-100);
+    }
+
+    &:focus-visible {
+      border-color: transparent;
+      box-shadow: 0 0 0 2px var(--accent-soft, var(--theme-elevation-150));
     }
   }
 
   .schedule-preview__actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem;
+    gap: 0.5rem;
     justify-content: flex-end;
     align-self: center;
+  }
+
+  // Narrow: date above time and note, icon-only actions beside them.
+  @container schedule-preview (max-width: 640px) {
+    .schedule-preview__item {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.25rem 0.75rem;
+    }
+
+    .schedule-preview__date,
+    .schedule-preview__details {
+      grid-column: 1;
+    }
+
+    .schedule-preview__actions {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      flex-wrap: nowrap;
+      align-self: start;
+    }
+
+    .schedule-preview__action--icon {
+      width: 40px;
+      padding: 0;
+    }
+
+    .schedule-preview__action-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .schedule-preview__drawer {
+      margin-top: 0.5rem;
+      padding: 0.75rem;
+    }
+
+    .schedule-preview__editor > .field-type {
+      // Two time fields per line (one if they get too tight), buttons below.
+      flex: 1 1 max(118px, calc(50% - 0.375rem));
+      min-width: 0;
+    }
+
+    .schedule-preview__editor--note > .field-type {
+      flex-basis: 100%;
+    }
   }
 }
