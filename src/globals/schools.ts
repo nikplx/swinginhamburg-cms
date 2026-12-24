@@ -1,5 +1,4 @@
 import { hiddenForLowerRoles, isAtLeastWriter } from '@/access'
-import { simpleRichTextEditor } from '@/fields/editors'
 import { GlobalConfig } from 'payload'
 import { richTextHtml } from '@/fields/richTextHtml'
 
@@ -19,7 +18,6 @@ export const SchoolsGlobal: GlobalConfig = {
       type: 'richText',
       localized: true,
       label: { de: 'Wie lernt man Swing?', en: 'How to learn Swing' },
-      editor: simpleRichTextEditor,
       admin: {
         description: {
           de: 'Einleitungstext auf der Organisationen-Seite.',

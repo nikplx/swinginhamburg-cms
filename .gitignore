@@ -50,3 +50,6 @@ node_modules/
 /playwright/.cache/
 
 .pnpm-store/
+.serena
+.claude
+.idea/
